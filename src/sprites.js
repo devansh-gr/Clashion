@@ -31,42 +31,6 @@ export const ELEMENT_INFO = {
   lightning: { color: '#ffd93b', pal: { b: '#ffe14d', l: '#fff4a8', d: '#c9a400', a: '#fff07a', y: '#ffffff' }, shot: '/\\/\\/>', hit: 'ZZZAP!' },
 };
 
-export const ASCII = {
-  water: String.raw`
-    ~   ~   ~
-  ~~~~~~~~~~~~~
- ~  ~~~~~~~~~  ~
-  ~~~~~~~~~~~~~
-    ~   ~   ~`,
-  fire: String.raw`
-      (   )
-     ) ( ) (
-    ( ) ) ( )
-     \|/ \|/
-    ~~~~~~~~~`,
-  wind: String.raw`
-  ~~~~~~~-.
-  -------.  \
-  ~~~~~~~'  )
-   ------'
-  ~~~~~~~~~~`,
-  earth: String.raw`
-       /\
-      /  \/\
-     / /\   \
-    /_/__\___\
-    ##########`,
-  lightning: String.raw`
-       ____
-      /   /
-     /   /__
-    /__    /
-      /   /
-     /  /
-    / /
-    /`,
-};
-
 const OUTLINE = '#1c1424';
 
 // Draws an element's creature onto a canvas at 16x16 (CSS scales it up, pixelated).

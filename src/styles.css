@@ -1,6 +1,6 @@
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; }
-body { background: radial-gradient(circle at 50% 0%, #2a1840, #0c0a14 70%); color: #eee; font: 22px/1.25 'VT323', monospace; }
+body { background: #0c0a14; color: #eee; font: 22px/1.25 'VT323', monospace; }
 button, input { font: inherit; padding: 10px 16px; border-radius: 0; border: 1px solid #443; background: #1a1624; color: #eee; }
 button { background: #ff4d6d; border: 0; font-weight: 700; cursor: pointer; transition: transform .1s; }
 button:active { transform: scale(.96); }
@@ -59,8 +59,10 @@ form { width: min(640px, 100%); }
 @keyframes redflash { 0%, 60% { border-color: #ef4444; background: #3a1018; box-shadow: 0 0 0 4px #ef444455; } }
 .locked-pill { padding: 12px 28px; border-radius: 999px; background: #14532d; color: #4ade80; font-weight: 800; font-size: 20px; animation: pop .35s cubic-bezier(.3, 1.8, .5, 1); }
 @keyframes pop { from { transform: scale(.6); opacity: 0; } }
-.misses { list-style: none; padding: 0; margin: 0; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.misses li { color: #ef4444aa; text-decoration: line-through; animation: fall .4s ease-out; }
+.note { margin: 0; font-size: 20px; text-align: center; animation: fall .25s ease-out; }
+.note.suggest { color: #ffb703; }
+.note.suggest span { display: block; color: #aaa; font-size: 16px; }
+.note.reject { color: #ef4444; }
 @keyframes fall { from { transform: translateY(-14px); opacity: 0; } }
 .mate { margin: 0; color: #aaa; font-size: 14px; }
 @keyframes pulse { to { opacity: .55; } }
@@ -78,7 +80,6 @@ form { width: min(640px, 100%); }
 @keyframes shimmer { to { background-position: -300% 0; } }
 
 .over { position: fixed; inset: 0; background: #0c0a14dd; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; animation: pop .4s; }
-.locked-pill .typed { opacity: 0.6; font-weight: normal; font-size: 0.85em; }
 
 /* Pixel look */
 button { font-family: 'Press Start 2P', monospace; font-size: 13px; box-shadow: 4px 4px 0 #000; }
@@ -114,9 +115,7 @@ button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #000; }
 
 .picker { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 900px; }
 .el-card { background: #14101c; color: var(--c); border: 3px solid #2a2433; box-shadow: 4px 4px 0 #000; padding: 8px 10px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 158px; }
-.el-card pre { margin: 0; font: bold 12px/1.15 Menlo, Consolas, 'Courier New', monospace; min-height: 120px; text-align: left; }
 .el-card span { font-size: 10px; }
 .el-card.on { border-color: var(--c); background: #1e1828; transform: translateY(-4px); }
-.el-card.on pre { animation: asciiPulse 1s steps(2) infinite; }
-@keyframes asciiPulse { 50% { text-shadow: 0 0 8px var(--c); } }
+.el-card.on .sprite { animation: bob 1.2s steps(2) infinite; }
 .checking { margin: 0; color: #ffb703; animation: pulse .5s infinite alternate; }

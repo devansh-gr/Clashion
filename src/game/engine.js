@@ -5,7 +5,7 @@
 import { judge, rarest, addAnswer, normalize } from './match.js';
 import { team, ELEMENTS } from './tiers.js';
 
-export const HP_PER_PLAYER = 300, ROUNDS = 7, ROUND_MS = 30000, REVEAL_MS = 6500, START_MS = 3000;
+export const HP_PER_PLAYER = 150, ROUNDS = 7, ROUND_MS = 30000, REVEAL_MS = 6500, START_MS = 3000;
 export { team };
 
 const AI_TRIES = 3; // AI checks per player per round
@@ -33,6 +33,7 @@ export function createRoom(code, size, send, getPrompts, aiJudge) {
     room.answers = Array(size).fill(null);
     room.aiTries = Array(size).fill(0);
     room.pending = Array(size).fill(false);
+    room.suggested = Array(size).fill(null); // corrected answer waiting for the player to confirm
     room.rejected = new Set();
     room.state = 'round';
     all({ t: 'round', n: room.round, total: ROUNDS, sudden: room.round > ROUNDS, prompt: room.prompt.q, ms: ROUND_MS });
@@ -42,6 +43,8 @@ export function createRoom(code, size, send, getPrompts, aiJudge) {
   function reveal() {
     clearTimeout(room.timer);
     room.state = 'reveal';
+    // A correction the player never confirmed still counts at the buzzer.
+    room.answers = room.answers.map((a, i) => a || room.suggested[i]);
     const ids = [new Set(), new Set()];
     room.answers.forEach((a, i) => a && ids[team(i)].add(a.id));
     const clashed = new Set([...ids[0]].filter((id) => ids[1].has(id)));
@@ -65,27 +68,43 @@ export function createRoom(code, size, send, getPrompts, aiJudge) {
     all({ t: 'over', winner: h0 === h1 ? -1 : h0 > h1 ? 0 : 1, hp: room.hp });
   }
 
+  // Like Krillion: an exact answer (ignoring case, accents, punctuation, plurals)
+  // locks in. A typo or an AI-corrected answer is only suggested; the player
+  // confirms it by submitting again, or edits it.
   async function answer(idx, text) {
-    let hit = judge(room.prompt, text);
+    const p = room.prompt;
+    let hit = judge(p, text);
     const key = normalize(text);
-    // While one AI check is pending, list answers still lock instantly; other guesses are rejected.
+    // Not on the list: ask the AI. While one AI check is pending, other off-list guesses are rejected.
     if (!hit && aiJudge && key && !room.pending[idx] && room.aiTries[idx] < AI_TRIES && !room.rejected.has(key)) {
       room.aiTries[idx]++;
       room.pending[idx] = true;
       send(idx, { t: 'checking', text });
-      const p = room.prompt;
       const v = await aiJudge(p, text).catch(() => null);
       room.pending[idx] = false;
       if (room.prompt !== p || room.state !== 'round' || room.answers[idx]) return;
-      if (v) { addAnswer(p, v.answer, v.tier); hit = judge(p, v.answer); } else room.rejected.add(key);
+      if (v) {
+        addAnswer(p, v.answer, v.tier);
+        // Typed exactly what the AI accepted: lock. Otherwise suggest the AI's answer.
+        const exact = judge(p, text);
+        const ai = judge(p, v.answer);
+        hit = exact && !exact.corrected ? exact : ai && { ...ai, corrected: true };
+      } else room.rejected.add(key);
     }
     if (!hit) return send(idx, { t: 'reject', text });
+    if (hit.corrected) {
+      room.suggested[idx] = { ...hit, text: hit.display };
+      return send(idx, { t: 'suggest', typed: text, answer: hit.display });
+    }
+    lock(idx, hit);
+  }
+
+  function lock(idx, hit) {
     room.answers[idx] = { ...hit, text: hit.display };
-    // Teammates see the (autocorrected) answer; opponents only see that you locked in.
-    // The player who typed it also sees what autocorrect changed.
-    const typed = hit.corrected ? text : null;
+    room.suggested[idx] = null;
+    // Teammates see the answer; opponents only see that you locked in.
     players().forEach((i) => send(i, team(i) !== team(idx) ? { t: 'locked', who: idx }
-      : i === idx ? { t: 'locked', who: idx, text: hit.display, typed } : { t: 'locked', who: idx, text: hit.display }));
+      : { t: 'locked', who: idx, text: hit.display }));
     if (players().every((i) => room.answers[i])) reveal();
   }
 
