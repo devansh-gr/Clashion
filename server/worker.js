@@ -11,8 +11,8 @@ import { generateBatch, judgeAnswer } from './generate.js';
 const FRESH_TARGET = 30;  // keep this many never-played prompts ready
 const DAILY_BATCHES = 10; // cost cap: at most 10 OpenAI batches (~8 prompts each) per day
 const DAILY_JUDGES = 5000; // cost cap on AI answer checks (nano, ~400 tokens each)
-const SEED_VERSION = '2'; // bump to purge banned topics and add newly bundled prompts (play counts are kept)
-const BANNED_Q = /president|prime minister|nato|european union|mediterranean|border with china|religio|\bgods?\b|goddess|church|bible|saint|election|political|monarch|military|(?<!star )\bwars?\b|battle/i;
+const SEED_VERSION = '3'; // bump to purge banned topics and add newly bundled prompts (play counts are kept)
+const BANNED_Q = /president|prime minister|nato|european union|mediterranean|border with china|religio|\bgods?\b|goddess|church|bible|saint|election|political|monarch|military|(?<!star )\bwars?\b|battle|hurricane|tornado|earthquake|disaster|terror|crime|drug/i;
 const pool = (env) => env.POOL.get(env.POOL.idFromName('main'));
 
 export class Pool extends DurableObject {
