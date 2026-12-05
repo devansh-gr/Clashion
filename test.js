@@ -1,27 +1,38 @@
 import assert from 'node:assert/strict';
 import { PROMPTS } from './public/prompts.js';
-import { judge } from './public/match.js';
+import { judge, normalize } from './public/match.js';
 import { createRoom } from './public/game.js';
 
 const P = (q) => PROMPTS.findIndex((p) => p.q === q);
 const tier = (q, text) => judge(P(q), text)?.tier ?? null;
 
+// Prompt data: every prompt needs Common and Mythic answers, and no alias may point at two answers.
+for (const p of PROMPTS) {
+  assert.ok(p.tiers.length === 5 && p.tiers[0].length && p.tiers[4].length, `${p.q}: needs 5 tiers with Common and Mythic filled`);
+  const seen = new Map();
+  for (const a of p.tiers.flat()) for (const al of a.split('|')) {
+    const k = normalize(al, p.strip), id = a.split('|')[0];
+    assert.ok(!seen.has(k) || seen.get(k) === id, `${p.q}: "${al}" collides with "${seen.get(k)}"`);
+    seen.set(k, id);
+  }
+}
+
 // Matching
-assert.equal(tier('Name a fruit', 'Apple'), 0);
-assert.equal(tier('Name a fruit', 'grapes'), 0);
-assert.equal(tier('Name a fruit', 'Durian'), 4);
-assert.equal(tier('Name a fruit', 'duriann'), 4);           // typo
-assert.equal(tier('Name a fruit', 'car'), null);
-assert.equal(tier('Name a superhero', 'Spider-Man'), 0);
-assert.equal(tier('Name a superhero', 'spiderman'), 0);
-assert.equal(tier('Name a programming language', 'C++'), 0);
-assert.equal(tier('Name a programming language', 'C#'), 1);
-assert.equal(tier('Name a programming language', 'C'), 0);
-assert.equal(tier('Name an ocean or sea', 'The Sea of Okhotsk'), 4);
-assert.equal(tier('Name an ocean or sea', 'Pacific Ocean'), 0);
-assert.equal(tier('Name a Shakespeare play', 'The Tempest'), 2);
-assert.equal(tier('Name a cheese', 'Gruyère'), 3);
-assert.equal(judge(P('Name a dog breed'), 'Lab').id, judge(P('Name a dog breed'), 'Labrador Retriever').id);
+assert.equal(tier('Name a marsupial', 'Kangaroo'), 0);
+assert.equal(tier('Name a marsupial', 'kangaroos'), 0);
+assert.equal(tier('Name a marsupial', 'Thylacine'), 4);
+assert.equal(tier('Name a marsupial', 'thylacene'), 4);       // typo
+assert.equal(tier('Name a marsupial', 'dog'), null);
+assert.equal(tier('Name a Beatles song', "Octopus's Garden"), 2);
+assert.equal(tier('Name a Beatles song', 'ob-la-di, ob-la-da'), 2);
+assert.equal(tier('Name a Pixar feature film', 'WALL-E'), 1);
+assert.equal(tier('Name a Pixar feature film', 'Toy Story 3'), 1);
+assert.equal(tier('Name a Pixar feature film', 'Toy Story'), 0);
+assert.equal(tier('Name a Pixar feature film', 'Shrek'), null);
+assert.equal(tier('Name a country that shares a land border with China', 'Tajikistan'), 4);
+assert.equal(tier('Name a country that shares a land border with China', 'Japan'), null);
+assert.equal(tier('Name a Star Wars character (films or live-action series)', 'Obi-Wan Kenobi'), 1);
+assert.equal(judge(P('Name a NATO member country'), 'UK').id, judge(P('Name a NATO member country'), 'United Kingdom').id);
 console.log('matching ok');
 
 // One round through the match engine

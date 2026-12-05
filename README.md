@@ -34,4 +34,4 @@ npm test
 
 ## Adding prompts
 
-Prompts live in `public/prompts.js`. Each one has five lists of answers, most common first. Use `a|b` for aliases.
+Prompts live in `public/prompts.js`. Read [docs/PROMPT_GUIDELINES.md](docs/PROMPT_GUIDELINES.md) first. It covers how specific a prompt should be, how to assign tiers, and how to write aliases. Run `npm test` before pushing.
