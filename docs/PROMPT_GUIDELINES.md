@@ -1,6 +1,6 @@
 # Prompt guidelines
 
-Every prompt lives in `public/prompts.js`. Read this before adding or changing one.
+Hand-written prompts live in `src/game/prompts.js`; generated ones in `src/generated/prompts.json`. Read this before adding or changing one.
 
 ## What makes a good prompt
 
@@ -9,7 +9,7 @@ Every prompt lives in `public/prompts.js`. Read this before adding or changing o
 3. **Whether an answer counts must be clear-cut, but the set can be open.** List 25 to 120 answers. An AI judge on the server accepts valid answers that aren't on your list and adds them for next time.
 4. **There should be an obvious answer and a deep cut.** The game only works when most people know a few answers and only experts know the rest. "Name a marsupial" has kangaroo at the top and monito del monte at the bottom.
 5. **Spell out the edge cases in the prompt.** Add the rule in parentheses: "(films or live-action series)", "(asterisms like the Big Dipper do not count)", "(nickname or unique city)".
-6. **No time bombs.** Avoid sets that change every month (current chart toppers, active rosters). If a set changes sometimes (NBA teams, NATO members), say "current" and update it when it changes.
+6. **No time bombs.** Avoid sets that change every month (current chart toppers, active rosters). If a set changes sometimes (NBA teams, Olympic host cities), say "current" and update it when it changes.
 7. **Banned topics:** politics, politicians, governments and alliances, wars and the military, disputed territories, religion, gods and mythology, crime, disasters, drugs. No trick prompts, nothing offensive, and no private people.
 
 ## Assigning tiers
