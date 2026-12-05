@@ -83,7 +83,10 @@ const handlers = {
   },
   locked(m) {
     const el = $('f' + slot(m.who)).querySelector('.lock');
-    if (m.who === me) { el.textContent = `Locked: ${m.text}`; $('answer').disabled = true; }
+    if (m.who === me) {
+      el.textContent = m.typed ? `Locked: ${m.text} (autocorrected from "${m.typed}")` : `Locked: ${m.text}`;
+      $('answer').disabled = true;
+    }
     else el.textContent = 'Locked in';
   },
   reveal(m) {

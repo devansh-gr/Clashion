@@ -33,6 +33,15 @@ assert.equal(tier('Name a country that shares a land border with China', 'Tajiki
 assert.equal(tier('Name a country that shares a land border with China', 'Japan'), null);
 assert.equal(tier('Name a Star Wars character (films or live-action series)', 'Obi-Wan Kenobi'), 1);
 assert.equal(judge(P('Name a NATO member country'), 'UK').id, judge(P('Name a NATO member country'), 'United Kingdom').id);
+
+// Autocorrect: typos, swapped letters and cut-off words snap to the answer
+const pixar = (t) => judge(P('Name a Pixar feature film'), t);
+assert.equal(pixar('ratatoullie').display, 'Ratatouille');
+assert.equal(pixar('ratatoullie').corrected, true);
+assert.equal(pixar('Ratatouille').corrected, false);
+assert.equal(tier('Name a marsupial', 'kangeroo'), 0);
+assert.equal(tier('Name a marsupial', 'kanagroo'), 0);              // swapped letters
+assert.equal(judge(P('Name a Harry Potter character (books or films)'), 'dumbled').display, 'Dumbledore'); // cut off
 console.log('matching ok');
 
 // One round through the match engine
@@ -44,6 +53,7 @@ room.join(0, 'A');
 room.join(1, 'B');
 const round = await wait(0, 'round');
 const idx = PROMPTS.findIndex((p) => p.q === round.prompt);
+assert.equal(round.ms, 30000);
 const common = PROMPTS[idx].tiers[0][0].split('|')[0];
 const mythic = PROMPTS[idx].tiers[4][0].split('|')[0];
 room.handle(0, { t: 'answer', text: 'zzzz not real' });

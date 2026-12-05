@@ -2,7 +2,7 @@
 import { PROMPTS } from './prompts.js';
 import { judge, rarest } from './match.js';
 
-export const HP = 300, ROUNDS = 7, ROUND_MS = 25000, REVEAL_MS = 6000, START_MS = 3000;
+export const HP = 300, ROUNDS = 7, ROUND_MS = 30000, REVEAL_MS = 6000, START_MS = 3000;
 
 function shuffled(n) {
   const a = [...Array(n).keys()];
@@ -69,8 +69,8 @@ export function createRoom(code, send) {
         const text = String(msg.text || '').slice(0, 60);
         const hit = judge(room.prompt, text);
         if (!hit) return send(idx, { t: 'reject', text });
-        room.answers[idx] = { ...hit, text };
-        send(idx, { t: 'locked', who: idx, text });
+        room.answers[idx] = { ...hit, text: hit.display };
+        send(idx, { t: 'locked', who: idx, text: hit.display, typed: hit.corrected ? text : null });
         send(1 - idx, { t: 'locked', who: idx });
         if (room.answers.every(Boolean)) reveal();
       }

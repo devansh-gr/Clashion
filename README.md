@@ -1,6 +1,6 @@
 # Clashion
 
-A 1v1 trivia duel. Both players get the same prompt ("Name a dog breed") and 25 seconds. Each locks in one answer. The rarer the answer, the more damage it does to the other player.
+A 1v1 trivia duel. Both players get the same prompt ("Name a dog breed") and 30 seconds. Each locks in one answer. The rarer the answer, the more damage it does to the other player.
 
 | Tier | Damage |
 |---|---|
@@ -13,7 +13,7 @@ A 1v1 trivia duel. Both players get the same prompt ("Name a dog breed") and 25 
 - 300 HP each, 7 rounds. If HP is tied after round 7, sudden death rounds continue until someone pulls ahead.
 - If you and your opponent give the same answer, it clashes and neither of you takes damage.
 - Wrong answers are rejected and you can keep trying until time runs out.
-- Matching ignores case, accents, punctuation, plurals and small typos.
+- Matching ignores case, accents, punctuation and plurals. Autocorrect fixes typos, swapped letters and cut-off words (up to 3 mistakes on long answers) and shows the corrected answer. If a typo is equally close to two answers, the more common one wins.
 
 ## Play
 

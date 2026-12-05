@@ -20,17 +20,33 @@ function singular(k) {
   return k;
 }
 
-function lev(a, b) {
-  if (Math.abs(a.length - b.length) > 2) return 9;
-  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+// Edit distance with adjacent swaps ("retreiver" -> "retriever" is 1 edit).
+function lev(a, b, max = 3) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
   for (let i = 1; i <= a.length; i++) {
-    const cur = [i];
     for (let j = 1; j <= b.length; j++) {
-      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
     }
-    prev = cur;
   }
-  return prev[b.length];
+  return d[a.length][b.length];
+}
+
+// How many typos we forgive for an answer this long (loose, like Krillion).
+const allowed = (len) => (len < 3 ? 0 : len < 5 ? 1 : len < 9 ? 2 : 3);
+
+const SMALL = new Set(['of', 'and', 'the', 'a', 'de', 'di', 'af', 'van', 'da', 'del', 'le']);
+const ROMAN = /^(ii|iii|iv|vi|vii|viii)$/;
+// "golden retriever" -> "Golden Retriever", "richard iii" -> "Richard III"
+export function pretty(s) {
+  return s.split(' ').map((w, i) => {
+    if (ROMAN.test(w) || (w === 'v' && i > 0)) return w.toUpperCase();
+    if (i > 0 && SMALL.has(w)) return w;
+    return w.charAt(0).toUpperCase() + w.slice(1);
+  }).join(' ');
 }
 
 // Per prompt: key -> { id, display, tier }
@@ -39,7 +55,7 @@ const INDEX = PROMPTS.map((p) => {
   p.tiers.forEach((answers, tier) => {
     for (const a of answers) {
       const aliases = a.split('|');
-      const entry = { id: normalize(aliases[0], p.strip), display: aliases[0], tier };
+      const entry = { id: normalize(aliases[0], p.strip), display: pretty(aliases[0]), tier };
       for (const al of aliases) {
         const k = normalize(al, p.strip);
         if (!map.has(k)) map.set(k, entry);
@@ -51,26 +67,30 @@ const INDEX = PROMPTS.map((p) => {
   return map;
 });
 
+// Returns the matched answer, or null. `corrected` is true when autocorrect
+// changed what was typed (a typo, or a cut-off word like "goldenretr").
 export function judge(promptIdx, text) {
   const p = PROMPTS[promptIdx];
   const map = INDEX[promptIdx];
   const k = normalize(text, p.strip);
   if (!k) return null;
   const hit = map.get(k) || map.get(singular(k));
-  if (hit) return { ...hit, ...TIERS[hit.tier] };
-  if (k.length < 5) return null;
-  const maxD = k.length >= 8 ? 2 : 1;
-  let best = null, bestD = maxD + 1, tie = false;
+  if (hit) return { ...hit, ...TIERS[hit.tier], corrected: false };
+  const maxD = allowed(k.length);
+  if (!maxD) return null;
+  // Closest answer wins. On a tie, the more common answer wins, so mashing
+  // keys can't fish for a Mythic.
+  let best = null, bestD = maxD + 1;
   for (const [key, entry] of map) {
-    const d = lev(k, key);
-    if (d < bestD) { best = entry; bestD = d; tie = false; }
-    else if (d === bestD && entry.id !== best?.id) tie = true;
+    let d = lev(k, key, maxD);
+    if (k.length >= 5 && key.startsWith(k)) d = Math.min(d, 1);
+    if (d < bestD || (d === bestD && best && entry.tier < best.tier)) { best = entry; bestD = d; }
   }
-  return best && !tie ? { ...best, ...TIERS[best.tier] } : null;
+  return best ? { ...best, ...TIERS[best.tier], corrected: true } : null;
 }
 
 // A few of the rarest answers, shown after a round.
 export function rarest(promptIdx, n = 3) {
   const top = PROMPTS[promptIdx].tiers[4];
-  return [...top].sort(() => Math.random() - 0.5).slice(0, n).map((a) => a.split('|')[0]);
+  return [...top].sort(() => Math.random() - 0.5).slice(0, n).map((a) => pretty(a.split('|')[0]));
 }
