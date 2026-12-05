@@ -24,8 +24,8 @@ Pick 1v1 or 2v2, click Create room, and send the invite link. The match starts o
 
 ## How it works
 
-- **Frontend** (`src/`): React and react-three-fiber (Three.js), built with Vite and hosted on GitHub Pages. It only gets prompt text, never answers.
-- **Server** (`server/worker.js`): a Cloudflare Worker at `clashion.clashion.workers.dev`. Each room is a Durable Object (a stateful server-side object) running the match engine (`src/game/engine.js`) over WebSockets. Judging happens there, so no player, host included, can see the answers.
+- **Frontend** (`src/`): React and Vite, hosted on GitHub Pages. 2D pixel art drawn in code (`src/sprites.js`): each player picks an element (water, fire, wind, earth or lightning), which sets their creature and their ASCII attack art. It only gets prompt text, never answers.
+- **Server** (`server/worker.js`): a Cloudflare Worker at `clashion.clashion.workers.dev`. Each room is a Durable Object (a stateful server-side object) running the match engine (`src/game/engine.js`) over WebSockets. Judging happens there, so no player, host included, can see the answers. If an answer isn't on the list, the server asks `gpt-5.4-nano` whether it's valid and what tier it is. Accepted answers get saved into the prompt, and every verdict is cached, so each distinct answer costs at most one API call. Each player gets 3 AI checks per round.
 - **Prompt pool**: a Durable Object with SQLite holding every prompt. Matches take the least-played prompts first. When fewer than 30 unplayed prompts are left, it asks OpenAI (`gpt-5.4-mini`, `server/generate.js`) for a new batch in the background. One call drafts the prompts and a second fact-checks them. It's capped at 10 batches a day to keep costs down. It started from the hand-written seed prompts in `src/game/prompts.js`.
 - **Live pool stats**: https://clashion.clashion.workers.dev/stats
 - **Deploy**: pushing to `main` deploys the frontend. Deploy the server with `npx wrangler deploy`. The OpenAI key is a Cloudflare secret (`npx wrangler secret put OPENAI_API_KEY`).

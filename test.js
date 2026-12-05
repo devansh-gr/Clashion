@@ -29,10 +29,10 @@ assert.equal(tier('Name a Pixar feature film', 'WALL-E'), 1);
 assert.equal(tier('Name a Pixar feature film', 'Toy Story 3'), 1);
 assert.equal(tier('Name a Pixar feature film', 'Toy Story'), 0);
 assert.equal(tier('Name a Pixar feature film', 'Shrek'), null);
-assert.equal(tier('Name a country that shares a land border with China', 'Tajikistan'), 4);
-assert.equal(tier('Name a country that shares a land border with China', 'Japan'), null);
+assert.equal(tier('Name a type of cloud', 'Noctilucent'), 4);
+assert.equal(tier('Name a type of cloud', 'Japan'), null);
 assert.equal(tier('Name a Star Wars character (films or live-action series)', 'Obi-Wan Kenobi'), 1);
-assert.equal(judge(P('Name a NATO member country'), 'UK').id, judge(P('Name a NATO member country'), 'United Kingdom').id);
+assert.equal(judge(P('Name a mammal that lives in the ocean'), 'Orca').id, judge(P('Name a mammal that lives in the ocean'), 'Killer Whale').id);
 
 // Autocorrect: typos, swapped letters and cut-off words snap to the answer
 const pixar = (t) => judge(P('Name a Pixar feature film'), t);
@@ -86,5 +86,28 @@ function harness(size) {
   assert.deepEqual(rev.hp, [600 - 30, 600 - 100]);
   assert.ok(rev.results[2].clash && rev.results[1].clash);
   console.log('2v2 ok');
+}
+{ // AI judge: an unlisted answer is accepted with the judge's tier; a list answer still locks while a check is pending
+  const inbox = [[], []];
+  const releases = [];
+  const room = createRoom('AI', 2, (i, m) => inbox[i].push(m), async (n) => PROMPTS.slice(0, n),
+    (p, text) => new Promise((r) => releases.push(() => r(text === 'zz valid' ? { answer: 'zz valid', tier: 3 } : null))));
+  const wait = (idx, t) => new Promise((r) => { const iv = setInterval(() => { const k = inbox[idx].findIndex((x) => x.t === t); if (k >= 0) { clearInterval(iv); r(inbox[idx].splice(k, 1)[0]); } }, 20); });
+  room.join(0, 'A'); room.join(1, 'B');
+  const first = PROMPTS[0].tiers[0][0].split('|')[0];
+  await wait(0, 'round');
+  room.handle(0, { t: 'answer', text: 'zz valid' });
+  await wait(0, 'checking');
+  room.handle(1, { t: 'answer', text: 'nope nope' });
+  await wait(1, 'checking');
+  room.handle(1, { t: 'answer', text: first });          // list answer while pending: locks now
+  assert.equal((await wait(1, 'locked')).who, 1);
+  releases.forEach((f) => f());
+  let lock;
+  do lock = await wait(0, 'locked'); while (lock.who !== 0);
+  assert.equal(lock.text, 'Zz Valid');
+  const rev = await wait(0, 'reveal');
+  assert.equal(rev.results[0].tier, 3);
+  console.log('ai judge ok');
 }
 process.exit(0);

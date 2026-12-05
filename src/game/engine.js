@@ -1,18 +1,21 @@
 // Match engine. Runs on the server only, so no client ever sees answer lists.
 // send(idx, msg) delivers to a player. getPrompts(n) resolves to n prompt objects.
+// aiJudge(prompt, text) (optional) resolves to { answer, tier } or null for answers not on the list.
 // size 2 = 1v1, size 4 = 2v2. Team of slot i is i % 2. Each team shares one HP pool.
-import { judge, rarest } from './match.js';
-import { team } from './tiers.js';
+import { judge, rarest, addAnswer, normalize } from './match.js';
+import { team, ELEMENTS } from './tiers.js';
 
 export const HP_PER_PLAYER = 300, ROUNDS = 7, ROUND_MS = 30000, REVEAL_MS = 6500, START_MS = 3000;
 export { team };
 
-export function createRoom(code, size, send, getPrompts) {
+const AI_TRIES = 3; // AI checks per player per round
+
+export function createRoom(code, size, send, getPrompts, aiJudge) {
   const maxHp = HP_PER_PLAYER * size / 2;
-  const room = { code, size, names: Array(size).fill(null), state: 'lobby' };
+  const room = { code, size, names: Array(size).fill(null), els: Array(size).fill('fire'), state: 'lobby' };
   const players = () => room.names.map((n, i) => (n === null ? -1 : i)).filter((i) => i >= 0);
   const all = (msg) => players().forEach((i) => send(i, msg));
-  const lobby = () => players().forEach((i) => send(i, { t: 'room', code, size, you: i, names: room.names }));
+  const lobby = () => players().forEach((i) => send(i, { t: 'room', code, size, you: i, names: room.names, els: room.els }));
 
   async function startMatch() {
     Object.assign(room, { hp: [maxHp, maxHp], round: 0, prompts: [], rematch: new Set(), state: 'starting' });
@@ -28,6 +31,9 @@ export function createRoom(code, size, send, getPrompts) {
     if (room.hp.some((h) => h <= 0) || (room.round >= ROUNDS && !tied) || room.round >= room.prompts.length) return endMatch();
     room.prompt = room.prompts[room.round++];
     room.answers = Array(size).fill(null);
+    room.aiTries = Array(size).fill(0);
+    room.pending = Array(size).fill(false);
+    room.rejected = new Set();
     room.state = 'round';
     all({ t: 'round', n: room.round, total: ROUNDS, sudden: room.round > ROUNDS, prompt: room.prompt.q, ms: ROUND_MS });
     room.timer = setTimeout(reveal, ROUND_MS);
@@ -59,11 +65,36 @@ export function createRoom(code, size, send, getPrompts) {
     all({ t: 'over', winner: h0 === h1 ? -1 : h0 > h1 ? 0 : 1, hp: room.hp });
   }
 
+  async function answer(idx, text) {
+    let hit = judge(room.prompt, text);
+    const key = normalize(text);
+    // While one AI check is pending, list answers still lock instantly; other guesses are rejected.
+    if (!hit && aiJudge && key && !room.pending[idx] && room.aiTries[idx] < AI_TRIES && !room.rejected.has(key)) {
+      room.aiTries[idx]++;
+      room.pending[idx] = true;
+      send(idx, { t: 'checking', text });
+      const p = room.prompt;
+      const v = await aiJudge(p, text).catch(() => null);
+      room.pending[idx] = false;
+      if (room.prompt !== p || room.state !== 'round' || room.answers[idx]) return;
+      if (v) { addAnswer(p, v.answer, v.tier); hit = judge(p, v.answer); } else room.rejected.add(key);
+    }
+    if (!hit) return send(idx, { t: 'reject', text });
+    room.answers[idx] = { ...hit, text: hit.display };
+    // Teammates see the (autocorrected) answer; opponents only see that you locked in.
+    // The player who typed it also sees what autocorrect changed.
+    const typed = hit.corrected ? text : null;
+    players().forEach((i) => send(i, team(i) !== team(idx) ? { t: 'locked', who: idx }
+      : i === idx ? { t: 'locked', who: idx, text: hit.display, typed } : { t: 'locked', who: idx, text: hit.display }));
+    if (players().every((i) => room.answers[i])) reveal();
+  }
+
   return {
     freeSlot: () => (room.state === 'lobby' ? room.names.indexOf(null) : -1),
     empty: () => room.names.every((n) => n === null),
-    join(idx, name) {
+    join(idx, name, el) {
       room.names[idx] = String(name || 'Player').slice(0, 16);
+      room.els[idx] = ELEMENTS.includes(el) ? el : ELEMENTS[idx % ELEMENTS.length];
       lobby();
       if (room.names.every((n) => n !== null)) startMatch();
     },
@@ -78,15 +109,7 @@ export function createRoom(code, size, send, getPrompts) {
     handle(idx, msg) {
       if (msg.t === 'answer' && room.state === 'round' && !room.answers[idx]) {
         const text = String(msg.text || '').slice(0, 60);
-        const hit = judge(room.prompt, text);
-        if (!hit) return send(idx, { t: 'reject', text });
-        room.answers[idx] = { ...hit, text: hit.display };
-        // Teammates see the (autocorrected) answer; opponents only see that you locked in.
-        // The player who typed it also sees what autocorrect changed.
-        const typed = hit.corrected ? text : null;
-        players().forEach((i) => send(i, team(i) !== team(idx) ? { t: 'locked', who: idx }
-          : i === idx ? { t: 'locked', who: idx, text: hit.display, typed } : { t: 'locked', who: idx, text: hit.display }));
-        if (players().every((i) => room.answers[i])) reveal();
+        return answer(idx, text);
       }
       if (msg.t === 'rematch' && room.state === 'over') {
         room.rematch.add(idx);

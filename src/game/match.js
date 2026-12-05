@@ -94,3 +94,10 @@ export function judge(p, text) {
 export function rarest(p, n = 3) {
   return [...p.tiers[4]].sort(() => Math.random() - 0.5).slice(0, n).map((a) => pretty(a.split('|')[0]));
 }
+
+// Adds an answer (e.g. one the AI judge accepted) and rebuilds the prompt's index on next use.
+export function addAnswer(p, answer, tier) {
+  if (index(p).has(normalize(answer, p.strip))) return;
+  p.tiers[tier].push(answer);
+  cache.delete(p);
+}

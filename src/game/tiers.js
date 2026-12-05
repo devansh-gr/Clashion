@@ -7,3 +7,4 @@ export const TIERS = [
   { name: 'Mythic', dmg: 100 },
 ];
 export const team = (i) => i % 2;
+export const ELEMENTS = ['water', 'fire', 'wind', 'earth', 'lightning'];

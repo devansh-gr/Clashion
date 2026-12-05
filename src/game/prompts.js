@@ -6,13 +6,6 @@ import GENERATED from '../generated/prompts.json' with { type: 'json' };
 const s = (str) => str.split(',').map((x) => x.trim()).filter(Boolean);
 
 export const HANDMADE = [
-  { q: 'Name a country that shares a land border with China', tiers: [
-    s('india, russia, mongolia, north korea|dprk'),
-    s('pakistan, vietnam, nepal, afghanistan'),
-    s('kazakhstan, myanmar|burma, laos, bhutan'),
-    s('kyrgyzstan'),
-    s('tajikistan'),
-  ] },
   { q: 'Name an element whose symbol does not start with the first letter of its English name', tiers: [
     s('gold, iron, sodium'),
     s('silver, lead, potassium'),
@@ -47,13 +40,6 @@ export const HANDMADE = [
     s('bucks|milwaukee, nuggets|denver, thunder|okc|oklahoma city, timberwolves|wolves|minnesota, trail blazers|blazers|portland, jazz|utah, magic|orlando, hawks|atlanta, pistons|detroit'),
     s('hornets|charlotte, pacers|indiana, wizards|washington, kings|sacramento'),
     s('pelicans|new orleans, grizzlies|memphis'),
-  ] },
-  { q: 'Name a country with a Mediterranean Sea coastline', tiers: [
-    s('spain, france, italy, greece, turkey|turkiye, egypt'),
-    s('morocco, israel, lebanon, croatia, cyprus, malta, tunisia, libya, algeria'),
-    s('syria, albania, montenegro'),
-    s('slovenia, monaco'),
-    s('bosnia and herzegovina|bosnia'),
   ] },
   { q: 'Name a marsupial', tiers: [
     s('kangaroo, koala, opossum|possum'),
@@ -104,13 +90,6 @@ export const HANDMADE = [
     s('tim mcgraw, picture to burn, shouldve said no, fearless, dear john, the story of us, long live, state of grace, holy ground, begin again, treacherous, out of the woods, clean, new romantics, i wish you would, ready for it, end game, dress, call it what you want, new years day, paper rings, death by a thousand cuts, the archer, daylight, seven, the last great american dynasty, my tears ricochet, invisible string, tis the damn season, tolerate it, no body no crime, marjorie, evermore, maroon, snow on the beach, youre on your own kid, vigilante shit, mastermind, down bad, so long london, but daddy i love him, florida, guilty as sin, i can do it with a broken heart, the smallest man who ever lived, opalite, elizabeth taylor, father figure, the life of a showgirl'),
     s('cold as you, the outside, tied together with a smile, stay beautiful, marys song, a place in this world, hey stephen, breathe, tell me why, youre not sorry, the best day, change, jump then fall, untouchable, superman, innocent, haunted, last kiss, ours, sad beautiful tragic, the lucky one, starlight, everything has changed, the last time, stay stay stay, wonderland, i know places, all you had to do was stay, how you get the girl, king of my heart, so it goes, i did something bad, afterglow, london boy, soon youll get better, its nice to have a friend, epiphany, mad woman, illicit affairs, this is me trying, the lakes, closure, right where you left me, bigger than the whole sky, glitch, paris, high infidelity, dear reader, the albatross, peter, robin, the prophecy, cassandra, the bolter, thank you aimee, the manuscript, loml, the alchemy, clara bow, the black dog'),
   ] },
-  { q: 'Name a NATO member country', tiers: [
-    s('usa|united states|america, uk|united kingdom|britain|great britain, canada, france, germany'),
-    s('italy, spain, turkey|turkiye, poland, netherlands|holland, norway'),
-    s('belgium, denmark, portugal, greece, sweden, finland'),
-    s('hungary, czech republic|czechia, romania, bulgaria, croatia, iceland, estonia, latvia, lithuania'),
-    s('slovakia, slovenia, albania, montenegro, north macedonia, luxembourg'),
-  ] },
   { q: 'Name a Star Wars character (films or live-action series)', tiers: [
     s('luke skywalker|luke, darth vader|vader, han solo|han, yoda, leia|princess leia, chewbacca|chewie'),
     s('obi wan kenobi|obi wan|kenobi, r2 d2|r2d2, c 3po|c3po, anakin|anakin skywalker, palpatine|darth sidious|emperor, boba fett, kylo ren|ben solo, rey, jabba|jabba the hutt, grogu|baby yoda, din djarin|mando|the mandalorian'),
@@ -131,13 +110,6 @@ export const HANDMADE = [
     s('andromeda, pegasus, perseus, draco, cygnus, lyra, hercules, centaurus, canis major, crux|southern cross'),
     s('aquila, auriga, bootes, cepheus, corona borealis, delphinus, eridanus, hydra, lupus, ophiuchus, phoenix, canis minor, carina, monoceros, sagitta, serpens, triangulum, vela, pavo, lepus, columba, corvus, cetus'),
     s('antlia, apus, caelum, camelopardalis, chamaeleon, circinus, coma berenices, corona australis, crater, dorado, equuleus, fornax, grus, horologium, hydrus, indus, lacerta, leo minor, lynx, mensa, microscopium, musca, norma, octans, pictor, piscis austrinus, puppis, pyxis, reticulum, sculptor, scutum, sextans, telescopium, triangulum australe, tucana, volans, vulpecula, ara'),
-  ] },
-  { q: 'Name a European Union member country', tiers: [
-    s('france, germany, italy, spain'),
-    s('netherlands|holland, belgium, poland, portugal, greece, sweden, austria, ireland'),
-    s('denmark, finland, czech republic|czechia, hungary, romania, croatia'),
-    s('bulgaria, slovakia, slovenia, luxembourg, estonia, latvia, lithuania'),
-    s('malta, cyprus'),
   ] },
   { q: 'Name a part of a flowering plant', tiers: [
     s('petal, stem, leaf|leaves, root, pollen'),

@@ -4,12 +4,15 @@
 // when fresh (never played) prompts run low, capped per day to keep costs down.
 import { DurableObject } from 'cloudflare:workers';
 import { createRoom } from '../src/game/engine.js';
-import { normalize } from '../src/game/match.js';
+import { normalize, addAnswer } from '../src/game/match.js';
 import { PROMPTS } from '../src/game/prompts.js';
-import { generateBatch } from './generate.js';
+import { generateBatch, judgeAnswer } from './generate.js';
 
 const FRESH_TARGET = 30;  // keep this many never-played prompts ready
 const DAILY_BATCHES = 10; // cost cap: at most 10 OpenAI batches (~8 prompts each) per day
+const DAILY_JUDGES = 5000; // cost cap on AI answer checks (nano, ~400 tokens each)
+const SEED_VERSION = '2'; // bump to purge banned topics and add newly bundled prompts (play counts are kept)
+const BANNED_Q = /president|prime minister|nato|european union|mediterranean|border with china|religio|\bgods?\b|goddess|church|bible|saint|election|political|monarch|military|(?<!star )\bwars?\b|battle/i;
 const pool = (env) => env.POOL.get(env.POOL.idFromName('main'));
 
 export class Pool extends DurableObject {
@@ -17,7 +20,14 @@ export class Pool extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS prompts (id INTEGER PRIMARY KEY, key TEXT UNIQUE, q TEXT, data TEXT, plays INTEGER DEFAULT 0, created INTEGER)');
-    if (this.count() === 0) this.insert(PROMPTS);
+    this.sql.exec('CREATE TABLE IF NOT EXISTS verdicts (key TEXT PRIMARY KEY, answer TEXT, tier INTEGER)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');
+    const seed = this.sql.exec("SELECT v FROM meta WHERE k = 'seed'").toArray()[0]?.v;
+    if (seed !== SEED_VERSION) {
+      for (const r of this.sql.exec('SELECT id, q FROM prompts').toArray()) if (BANNED_Q.test(r.q)) this.sql.exec('DELETE FROM prompts WHERE id = ?', r.id);
+      this.insert(PROMPTS);
+      this.sql.exec("INSERT OR REPLACE INTO meta (k, v) VALUES ('seed', ?)", SEED_VERSION);
+    }
   }
 
   count(where = '') { return this.sql.exec(`SELECT COUNT(*) AS n FROM prompts ${where}`).one().n; }
@@ -39,6 +49,29 @@ export class Pool extends DurableObject {
     return rows.map((r) => JSON.parse(r.data));
   }
 
+  // AI check for an answer not on the list. Verdicts are cached, and accepted answers are saved
+  // into the prompt, so each distinct answer costs at most one API call ever.
+  async judge(q, text) {
+    const pkey = normalize(q), akey = `${pkey}|${normalize(text)}`;
+    const cached = this.sql.exec('SELECT answer, tier FROM verdicts WHERE key = ?', akey).toArray()[0];
+    if (cached) return cached.answer ? { answer: cached.answer, tier: cached.tier } : null;
+    const row = this.sql.exec('SELECT id, data FROM prompts WHERE key = ?', pkey).toArray()[0];
+    if (!row || !this.env.OPENAI_API_KEY) return null;
+    const day = new Date().toISOString().slice(0, 10);
+    const used = (await this.ctx.storage.get('jday')) === day ? await this.ctx.storage.get('judges') : 0;
+    if (used >= DAILY_JUDGES) return null;
+    await this.ctx.storage.put({ jday: day, judges: used + 1 });
+    const p = JSON.parse(row.data);
+    let v;
+    try { v = await judgeAnswer(this.env.OPENAI_API_KEY, p, text); } catch (e) { console.log('judge failed:', e.message); return null; } // errors are not cached
+    this.sql.exec('INSERT OR REPLACE INTO verdicts (key, answer, tier) VALUES (?, ?, ?)', akey, v?.answer ?? null, v?.tier ?? null);
+    if (v) {
+      addAnswer(p, v.answer, v.tier);
+      this.sql.exec('UPDATE prompts SET data = ? WHERE id = ?', JSON.stringify(p), row.id);
+    }
+    return v;
+  }
+
   async alarm() {
     const day = new Date().toISOString().slice(0, 10);
     const used = (await this.ctx.storage.get('day')) === day ? await this.ctx.storage.get('batches') : 0;
@@ -56,7 +89,7 @@ export class Pool extends DurableObject {
   }
 
   async stats() {
-    return { total: this.count(), fresh: this.count('WHERE plays = 0'), batchesToday: (await this.ctx.storage.get('batches')) ?? 0 };
+    return { total: this.count(), fresh: this.count('WHERE plays = 0'), batchesToday: (await this.ctx.storage.get('batches')) ?? 0, judgesToday: (await this.ctx.storage.get('judges')) ?? 0 };
   }
 }
 
@@ -80,7 +113,8 @@ export class Room extends DurableObject {
       this.sockets = [];
       this.engine = createRoom(url.searchParams.get('code'), size,
         (i, m) => { try { this.sockets[i]?.send(JSON.stringify(m)); } catch {} },
-        (n) => pool(this.env).take(n));
+        (n) => pool(this.env).take(n),
+        (p, text) => pool(this.env).judge(p.q, text));
     }
     const slot = this.engine ? this.engine.freeSlot() : -1;
     if (slot < 0) {
@@ -96,7 +130,7 @@ export class Room extends DurableObject {
       this.engine.leave(slot);
       if (this.engine.empty()) this.engine = null;
     });
-    this.engine.join(slot, url.searchParams.get('name'));
+    this.engine.join(slot, url.searchParams.get('name'), url.searchParams.get('el'));
     return reply;
   }
 }

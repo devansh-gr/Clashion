@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import Battle, { SLOT_COLORS } from './Battle.jsx';
+import Battle2D from './Battle2D.jsx';
+import { ELEMENT_INFO, ASCII } from './sprites.js';
 import { connect } from './net.js';
-import { TIERS, team } from './game/tiers.js';
+import { TIERS, team, ELEMENTS } from './game/tiers.js';
 
-const INITIAL = { screen: 'home', names: [], size: 2, me: 0, hp: [0, 0], maxHp: 300, locked: {}, misses: [], reveal: null, over: null, ready: [], anim: { lunge: {}, hit: {} } };
+const INITIAL = { screen: 'home', names: [], els: [], size: 2, me: 0, hp: [0, 0], maxHp: 300, locked: {}, misses: [], reveal: null, over: null, ready: [], anim: { id: 0, attackers: [], hit: [] } };
 
 export default function App() {
   const [s, setS] = useState(INITIAL);
   const [name, setName] = useState(localStorage.getItem('name') || '');
   const [code, setCode] = useState(new URLSearchParams(location.search).get('room') || '');
   const [mode, setMode] = useState(2);
+  const [el, setEl] = useState(localStorage.getItem('el') || 'fire');
   const [err, setErr] = useState('');
   const [answer, setAnswer] = useState('');
   const [shake, setShake] = useState(0);
@@ -19,17 +21,18 @@ export default function App() {
 
   const recv = (m) => setS((p) => {
     switch (m.t) {
-      case 'room': return { ...p, code: m.code, size: m.size, me: m.you, names: m.names, screen: m.names.includes(null) ? 'wait' : p.screen };
+      case 'room': return { ...p, code: m.code, size: m.size, me: m.you, names: m.names, els: m.els, screen: m.names.includes(null) ? 'wait' : p.screen };
       case 'error': setErr(m.msg); return { ...p, screen: 'home' };
       case 'start': return { ...p, screen: 'battle', hp: m.hp, maxHp: m.maxHp, prompt: null, reveal: null, over: null, ready: [], locked: {}, banner: 'Get ready!' };
       case 'round': setAnswer(''); setTimeout(() => inputRef.current?.focus(), 50);
-        return { ...p, typed: null, prompt: m.prompt, roundN: m.n, total: m.total, sudden: m.sudden, endsAt: Date.now() + m.ms, ms: m.ms, locked: {}, misses: [], reveal: null, banner: null };
-      case 'reject': setShake((k) => k + 1); setAnswer(''); return { ...p, misses: [...p.misses, m.text] };
-      case 'locked': return { ...p, locked: { ...p.locked, [m.who]: m.text ?? true }, ...(m.typed !== undefined && { typed: m.typed }) };
+        return { ...p, typed: null, prompt: m.prompt, roundN: m.n, total: m.total, sudden: m.sudden, endsAt: Date.now() + m.ms, ms: m.ms, locked: {}, misses: [], reveal: null, banner: null, checking: false };
+      case 'checking': return { ...p, checking: true };
+      case 'reject': setShake((k) => k + 1); setAnswer(''); return { ...p, checking: false, misses: [...p.misses, m.text] };
+      case 'locked': return { ...p, ...(m.who === p.me && { checking: false }), locked: { ...p.locked, [m.who]: m.text ?? true }, ...(m.typed !== undefined && { typed: m.typed }) };
       case 'reveal': {
-        const t = performance.now() / 1000, lunge = {}, hit = {};
-        m.results.forEach((r, i) => { if (r?.dmg) { lunge[i] = t; hit[1 - team(i)] = t + 0.35; } });
-        return { ...p, reveal: m, hp: m.hp, prev: p.hp, anim: { lunge, hit } };
+        const attackers = m.results.map((r, i) => (r?.dmg ? i : -1)).filter((i) => i >= 0);
+        const hit = [...new Set(attackers.map((i) => 1 - team(i)))];
+        return { ...p, reveal: m, hp: m.hp, prev: p.hp, anim: { id: p.anim.id + 1, attackers, hit } };
       }
       case 'over': return { ...p, over: m };
       case 'rematch': return { ...p, ready: m.ready };
@@ -45,10 +48,22 @@ export default function App() {
     return () => clearInterval(iv);
   }, [s.endsAt, s.reveal]);
 
-  const myName = () => { localStorage.setItem('name', name); return name.trim() || 'Player'; };
-  const create = () => { setErr(''); send.current = connect({ create: 1, size: mode, name: myName() }, recv, lost); };
-  const enter = () => { setErr(''); if (code.trim()) send.current = connect({ code: code.toUpperCase().trim(), name: myName() }, recv, lost); };
+  const myName = () => { localStorage.setItem('name', name); localStorage.setItem('el', el); return name.trim() || 'Player'; };
+  const create = () => { setErr(''); send.current = connect({ create: 1, size: mode, name: myName(), el }, recv, lost); };
+  const enter = () => { setErr(''); if (code.trim()) send.current = connect({ code: code.toUpperCase().trim(), name: myName(), el }, recv, lost); };
   const invited = new URLSearchParams(location.search).get('room');
+  const color = (i) => ELEMENT_INFO[s.els[i]]?.color ?? '#eee';
+
+  const Picker = () => (
+    <div className="picker">
+      {ELEMENTS.map((e) => (
+        <button key={e} className={`el-card ${el === e ? 'on' : ''}`} style={{ '--c': ELEMENT_INFO[e].color }} onClick={() => setEl(e)}>
+          <pre>{ASCII[e]}</pre>
+          <span>{e.toUpperCase()}</span>
+        </button>
+      ))}
+    </div>
+  );
 
   if (s.screen === 'home' && invited) return (
     <div className="screen home">
@@ -56,6 +71,8 @@ export default function App() {
       <p className="tag">You're invited to room <b>{invited.toUpperCase()}</b></p>
       <input value={name} onChange={(e) => setName(e.target.value)} maxLength={16} placeholder="Your name" autoFocus
         onKeyDown={(e) => e.key === 'Enter' && enter()} />
+      <p className="tag">Choose your element</p>
+      <Picker />
       <button className="big" onClick={enter}>Join game</button>
       <p className="err">{err}</p>
       <a className="tag" href={location.pathname}>Create your own room instead</a>
@@ -67,6 +84,8 @@ export default function App() {
       <h1 className="logo">CLASHION</h1>
       <p className="tag">Name the rarest answer. Rare answers hit harder.</p>
       <input value={name} onChange={(e) => setName(e.target.value)} maxLength={16} placeholder="Your name" />
+      <p className="tag">Choose your element</p>
+      <Picker />
       <div className="seg">
         {[2, 4].map((n) => <button key={n} className={mode === n ? 'on' : ''} onClick={() => setMode(n)}>{n === 2 ? '1v1' : '2v2'}</button>)}
       </div>
@@ -92,7 +111,7 @@ export default function App() {
       <div className="teams">
         {[0, 1].map((tm) => (
           <div key={tm} className="team-col"><h3>Team {tm ? 'B' : 'A'}</h3>
-            {slotsOf(tm).map((i) => <div key={i} className="slot" style={{ borderColor: SLOT_COLORS[i] }}>{s.names[i] ?? 'Waiting...'}</div>)}
+            {slotsOf(tm).map((i) => <div key={i} className="slot" style={{ borderColor: color(i) }}>{s.names[i] ? `${s.names[i]} · ${s.els[i]}` : 'Waiting...'}</div>)}
           </div>
         ))}
       </div>
@@ -106,7 +125,7 @@ export default function App() {
     return (
       <div className={`hud ${side}`}>
         <div className="hud-names">{slotsOf(tm).map((i) => (
-          <span key={i} style={{ color: SLOT_COLORS[i] }}>{s.names[i]}{i === s.me ? ' (you)' : ''}{s.locked[i] ? ' ✓' : ''}</span>
+          <span key={i} style={{ color: color(i) }}>{s.names[i]}{i === s.me ? ' (you)' : ''}{s.locked[i] ? ' ✓' : ''}</span>
         ))}</div>
         <div className="hp-row"><b>HP</b><div className="hp-bar"><div className={`hp-fill ${pct < 25 ? 'red' : pct < 50 ? 'yellow' : ''}`} style={{ width: `${pct}%` }} /></div></div>
         <div className="hp-num">{s.hp[tm]} / {s.maxHp}</div>
@@ -121,7 +140,7 @@ export default function App() {
   return (
     <div className="battle">
       <div className="stage">
-        <Battle near={{ team: myTeam, slots: slotsOf(myTeam) }} far={{ team: 1 - myTeam, slots: slotsOf(1 - myTeam) }} anim={s.anim} hp={s.hp} />
+        <Battle2D near={{ team: myTeam, slots: slotsOf(myTeam) }} far={{ team: 1 - myTeam, slots: slotsOf(1 - myTeam) }} els={s.els} anim={s.anim} hp={s.hp} />
         <Hud tm={1 - myTeam} side="foe" />
         <Hud tm={myTeam} side="ally" />
       </div>
@@ -142,6 +161,7 @@ export default function App() {
               onChange={(e) => setAnswer(e.target.value)} placeholder="Type an answer and press Enter" autoComplete="off" />
           </form>
         ))}
+        {!s.reveal && s.checking && <p className="checking">Checking your answer with the judge...</p>}
         {!s.reveal && <ul className="misses">{s.misses.map((m, i) => <li key={i}>{m}</li>)}</ul>}
         {!s.reveal && teammateLocks.map((i) => <p key={i} className="mate">{s.names[i]} locked: <b>{s.locked[i]}</b></p>)}
 
@@ -152,7 +172,7 @@ export default function App() {
                 const r = s.reveal.results[i];
                 return (
                   <div key={i} className={`card t${r?.tier ?? 0} ${r?.tier === 4 ? 'mythic' : ''}`} style={{ animationDelay: `${i * 120}ms` }}>
-                    <div className="card-who" style={{ color: SLOT_COLORS[i] }}>{n}</div>
+                    <div className="card-who" style={{ color: color(i) }}>{n}</div>
                     <div className="card-ans">{r?.text ?? '-'}</div>
                     <div className="card-tier">{r ? TIERS[r.tier].name : 'No answer'}</div>
                     <div className="card-dmg">{r?.clash ? 'CLASH' : r?.dupe ? 'DUPLICATE' : `${r?.dmg ?? 0} dmg`}</div>

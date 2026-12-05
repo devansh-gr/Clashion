@@ -4,13 +4,13 @@ Every prompt lives in `public/prompts.js`. Read this before adding or changing o
 
 ## What makes a good prompt
 
-1. **Narrow it with one constraint.** "Name a fruit" is too wide. "Name a country that shares a land border with China" works. A constraint can be a location, a time period, a creator, a count, or a classification rule.
-2. **The answer set must be closed and checkable.** Two people should be able to agree on whether an answer counts by checking one source (Wikipedia list, official roster, discography). If you can't write down every valid answer, the prompt is too open.
-3. **Aim for 15 to 150 valid answers.** Fewer than 15 and both players type the same thing every round. More than 150 and you can't list them all, so good answers get rejected.
+1. **Add one objective twist to a familiar category.** "Name a fruit" is too plain. "Name a fruit that is red when ripe" works. A twist can be a color, shape, size, letter count, place, creator, or decade. Never use fuzzy words like "popular" or "famous".
+2. **Mainstream, not obscure.** An average adult should be able to name 3 to 5 answers quickly. Avoid official lists, award rosters and technical classifications.
+3. **Whether an answer counts must be clear-cut, but the set can be open.** List 25 to 120 answers. An AI judge on the server accepts valid answers that aren't on your list and adds them for next time.
 4. **There should be an obvious answer and a deep cut.** The game only works when most people know a few answers and only experts know the rest. "Name a marsupial" has kangaroo at the top and monito del monte at the bottom.
 5. **Spell out the edge cases in the prompt.** Add the rule in parentheses: "(films or live-action series)", "(asterisms like the Big Dipper do not count)", "(nickname or unique city)".
 6. **No time bombs.** Avoid sets that change every month (current chart toppers, active rosters). If a set changes sometimes (NBA teams, NATO members), say "current" and update it when it changes.
-7. **No trick prompts, nothing offensive, and no answers about private people.**
+7. **Banned topics:** politics, politicians, governments and alliances, wars and the military, disputed territories, religion, gods and mythology, crime, disasters, drugs. No trick prompts, nothing offensive, and no private people.
 
 ## Assigning tiers
 
