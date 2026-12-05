@@ -106,7 +106,7 @@ export default function App() {
       </div>
       <p className="err">{err}</p>
       <ul className="tiers">{TIERS.map((t, i) => <li key={i} className={'t' + i}>{t.name} <b>{t.dmg}</b></li>)}</ul>
-      <p className="rules">Everyone gets the same prompt and 30 seconds. Lock in one valid answer and its tier is the damage your team deals. If both teams give the same answer, it clashes and does no damage. If teammates give the same answer, it only counts once. 7 rounds, then sudden death if the teams are tied.</p>
+      <p className="rules">Everyone gets the same prompt and 15 seconds. Lock in one valid answer and its tier is the damage your team deals. If both teams give the same answer, it clashes and does no damage. If teammates give the same answer, it only counts once. 7 rounds, then sudden death if the teams are tied.</p>
     </div>
   );
 

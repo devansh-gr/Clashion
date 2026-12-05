@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { drawCreature, drawField, ELEMENT_INFO } from './sprites.js';
+import { drawClouds, drawCreature, drawField, CLOUDS, ELEMENT_INFO } from './sprites.js';
 
 // Spots on the field, in % of the stage. Near team bottom-left, far team top-right.
 const SPOTS = {
@@ -12,6 +12,18 @@ function Creature({ element, size, blink }) {
   const ref = useRef();
   useEffect(() => drawCreature(ref.current, element, blink), [element, blink]);
   return <canvas ref={ref} width={16} height={16} className="sprite" style={{ width: size, height: size }} />;
+}
+
+// One scrolling cloud layer: two identical canvases side by side, slid left by half and looped.
+function Clouds({ which }) {
+  const a = useRef(), b = useRef();
+  useEffect(() => [a, b].forEach((r) => drawClouds(r.current, CLOUDS[which], which === 'far')), [which]);
+  return (
+    <div className={`clouds ${which}`}>
+      <canvas ref={a} width={192} height={108} />
+      <canvas ref={b} width={192} height={108} />
+    </div>
+  );
 }
 
 // near/far: { team, slots: [slot...] }. els: element per slot. anim: { id, attackers: [slot], hit: [team] }.
@@ -32,6 +44,8 @@ export default function Battle2D({ near, far, els, anim, hp }) {
   return (
     <div className="field">
       <canvas ref={field} width={192} height={108} className="field-bg" />
+      <Clouds which="far" />
+      <Clouds which="near" />
       {[...near.slots, ...far.slots].map((slot) => {
         const { side, pos } = where[slot];
         const tm = side === 'near' ? near.team : far.team;

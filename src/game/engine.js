@@ -5,7 +5,7 @@
 import { judge, rarest, addAnswer, normalize } from './match.js';
 import { team, ELEMENTS } from './tiers.js';
 
-export const HP_PER_PLAYER = 150, ROUNDS = 7, ROUND_MS = 30000, REVEAL_MS = 6500, START_MS = 3000;
+export const HP_PER_PLAYER = 150, ROUNDS = 7, ROUND_MS = 15000, REVEAL_MS = 6500, START_MS = 3000;
 export { team };
 
 const AI_TRIES = 3; // AI checks per player per round

@@ -1,6 +1,6 @@
 # Clashion
 
-A 1v1 or 2v2 trivia battle. Everyone gets the same prompt ("Name a marsupial") and 30 seconds. Each player locks in one answer, and the rarer it is, the more damage it does to the other team.
+A 1v1 or 2v2 trivia battle. Everyone gets the same prompt ("Name a marsupial") and 15 seconds. Each player locks in one answer, and the rarer it is, the more damage it does to the other team.
 
 | Tier | Damage |
 |---|---|

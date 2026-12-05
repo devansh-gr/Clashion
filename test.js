@@ -57,7 +57,7 @@ function harness(size) {
 { // 1v1: Mythic vs Common, plus a rejected answer
   const { room, wait } = harness(2);
   const rd = await wait(0, 'round');
-  assert.equal(rd.ms, 30000);
+  assert.equal(rd.ms, 15000);
   const a = answersFor(rd.prompt);
   room.handle(0, { t: 'answer', text: 'zzzz not real' });
   await wait(0, 'reject');
@@ -115,7 +115,7 @@ function harness(size) {
 }
 { // Buzzer: an unconfirmed suggestion still counts when time runs out
   const realTimeout = setTimeout;
-  globalThis.setTimeout = (f, ms, ...r) => realTimeout(f, ms === 30000 ? 100 : ms, ...r);
+  globalThis.setTimeout = (f, ms, ...r) => realTimeout(f, ms === 15000 ? 100 : ms, ...r);
   const { room, wait } = harness(2);
   const a = answersFor((await wait(0, 'round')).prompt);
   room.handle(0, { t: 'answer', text: a[4][0] + 'x' });
