@@ -1,7 +1,9 @@
+import { createRoom } from './game.js';
+
 const $ = (id) => document.getElementById(id);
 const TIERS = ['Common', 'Uncommon', 'Rare', 'Epic', 'Mythic'];
-const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
-const send = (msg) => ws.send(JSON.stringify(msg));
+const PREFIX = 'clashion-room-';
+let send = () => {};
 let me = 0, names = [], maxHp = 300, tick;
 
 // Display slot 0 is always "you".
@@ -14,9 +16,9 @@ function show(id) {
 $('name').value = localStorage.getItem('name') || '';
 $('code').value = new URLSearchParams(location.search).get('room') || '';
 const myName = () => { localStorage.setItem('name', $('name').value); return $('name').value.trim() || 'Player'; };
-$('create').onclick = () => send({ t: 'create', name: myName() });
-$('join').onclick = () => send({ t: 'join', name: myName(), code: $('code').value });
-$('copy').onclick = () => navigator.clipboard.writeText(`${location.origin}/?room=${$('roomCode').textContent}`);
+$('create').onclick = () => host(myName());
+$('join').onclick = () => join(myName(), $('code').value.toUpperCase().trim());
+$('copy').onclick = () => navigator.clipboard.writeText(`${location.origin}${location.pathname}?room=${$('roomCode').textContent}`);
 $('rematch').onclick = () => send({ t: 'rematch' });
 $('form').onsubmit = (e) => {
   e.preventDefault();
@@ -66,8 +68,9 @@ const handlers = {
     $('prompt').textContent = m.prompt;
     $('answer').disabled = false; $('answer').value = ''; $('answer').focus();
     clearInterval(tick);
+    const endsAt = Date.now() + m.ms;
     tick = setInterval(() => {
-      const left = Math.max(0, m.endsAt - Date.now());
+      const left = Math.max(0, endsAt - Date.now());
       $('timerFill').style.width = `${(left / m.ms) * 100}%`;
       if (!left) clearInterval(tick);
     }, 100);
@@ -120,5 +123,37 @@ const handlers = {
   },
 };
 
-ws.onmessage = (e) => { const m = JSON.parse(e.data); handlers[m.t]?.(m); };
-ws.onclose = () => { $('err').textContent = 'Disconnected. Refresh to reconnect.'; show('home'); };
+const recv = (m) => handlers[m.t]?.(m);
+const lost = (msg) => { clearInterval(tick); $('err').textContent = msg; show('home'); };
+const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random() * 24 | 0]).join('');
+
+// Host: this tab runs the match engine. Player 0 is local, player 1 is the peer.
+function host(name) {
+  const code = newCode();
+  const peer = new Peer(PREFIX + code);
+  let conn = null;
+  const room = createRoom(code, (idx, msg) => (idx === 0 ? recv(msg) : conn?.open && conn.send(msg)));
+  send = (msg) => room.handle(0, msg);
+  peer.on('open', () => room.join(0, name));
+  peer.on('error', (e) => (e.type === 'unavailable-id' ? (peer.destroy(), host(name)) : lost(`Connection error: ${e.type}`)));
+  peer.on('connection', (c) => {
+    if (conn?.open) return c.on('open', () => c.close());
+    conn = c;
+    c.on('data', (m) => (m.t === 'join' ? room.join(1, m.name) : room.handle(1, m)));
+    c.on('close', () => { if (conn === c) { conn = null; room.leave(1); } });
+  });
+}
+
+// Guest: everything goes to the host.
+function join(name, code) {
+  if (!code) return;
+  const peer = new Peer();
+  peer.on('error', (e) => lost(e.type === 'peer-unavailable' ? 'No room with that code.' : `Connection error: ${e.type}`));
+  peer.on('open', () => {
+    const conn = peer.connect(PREFIX + code, { reliable: true });
+    send = (msg) => conn.send(msg);
+    conn.on('open', () => conn.send({ t: 'join', name }));
+    conn.on('data', recv);
+    conn.on('close', () => lost('Host left the game.'));
+  });
+}

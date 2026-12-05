@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import WebSocket from 'ws';
-import { PROMPTS } from './prompts.js';
-import { judge } from './match.js';
+import { PROMPTS } from './public/prompts.js';
+import { judge } from './public/match.js';
+import { createRoom } from './public/game.js';
 
 const P = (q) => PROMPTS.findIndex((p) => p.q === q);
 const tier = (q, text) => judge(P(q), text)?.tier ?? null;
@@ -25,25 +24,24 @@ assert.equal(tier('Name a cheese', 'Gruyère'), 3);
 assert.equal(judge(P('Name a dog breed'), 'Lab').id, judge(P('Name a dog breed'), 'Labrador Retriever').id);
 console.log('matching ok');
 
-// One live round over WebSocket
-const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT: '3999' } });
-await new Promise((r) => srv.stdout.once('data', r));
-const open = () => new Promise((r) => { const w = new WebSocket('ws://localhost:3999'); w.msgs = []; w.on('message', (d) => w.msgs.push(JSON.parse(d))); w.on('open', () => r(w)); });
-const wait = (w, t) => new Promise((r) => { const iv = setInterval(() => { const m = w.msgs.find((x) => x.t === t); if (m) { clearInterval(iv); w.msgs = w.msgs.filter((x) => x !== m); r(m); } }, 20); });
+// One round through the match engine
+const inbox = [[], []];
+const room = createRoom('TEST', (idx, msg) => inbox[idx].push(msg));
+const wait = (idx, t) => new Promise((r) => { const iv = setInterval(() => { const k = inbox[idx].findIndex((x) => x.t === t); if (k >= 0) { clearInterval(iv); r(inbox[idx].splice(k, 1)[0]); } }, 20); });
 
-const a = await open(), b = await open();
-a.send(JSON.stringify({ t: 'create', name: 'A' }));
-const { code } = await wait(a, 'room');
-b.send(JSON.stringify({ t: 'join', name: 'B', code }));
-const round = await wait(a, 'round');
+room.join(0, 'A');
+room.join(1, 'B');
+const round = await wait(0, 'round');
 const idx = PROMPTS.findIndex((p) => p.q === round.prompt);
 const common = PROMPTS[idx].tiers[0][0].split('|')[0];
 const mythic = PROMPTS[idx].tiers[4][0].split('|')[0];
-a.send(JSON.stringify({ t: 'answer', text: 'zzzz not real' }));
-await wait(a, 'reject');
-a.send(JSON.stringify({ t: 'answer', text: mythic }));
-b.send(JSON.stringify({ t: 'answer', text: common }));
-const rev = await wait(a, 'reveal');
+room.handle(0, { t: 'answer', text: 'zzzz not real' });
+await wait(0, 'reject');
+room.handle(0, { t: 'answer', text: mythic });
+room.handle(1, { t: 'answer', text: common });
+const rev = await wait(1, 'reveal');
 assert.deepEqual(rev.hp, [290, 200]);
-console.log('live round ok');
-a.close(); b.close(); srv.kill();
+room.leave(1);
+assert.equal((await wait(0, 'left')).t, 'left');
+console.log('engine round ok');
+process.exit(0);

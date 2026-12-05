@@ -15,16 +15,23 @@ A 1v1 trivia duel. Both players get the same prompt ("Name a dog breed") and 25 
 - Wrong answers are rejected and you can keep trying until time runs out.
 - Matching ignores case, accents, punctuation, plurals and small typos.
 
-## Run
+## Play
+
+https://devansh-gr.github.io/Clashion/
+
+One player clicks Create room and sends the invite link. The other opens it and clicks Join.
+
+## How it works
+
+It's a static site, with no game server. The player who creates the room runs the match in their browser. The other player connects to them directly over WebRTC ([PeerJS](https://peerjs.com)), and PeerJS's free public server only helps the two browsers find each other. Every push to `main` runs the tests and deploys `public/` to GitHub Pages.
+
+## Run locally
 
 ```
-npm install
 npm start        # http://localhost:3000
 npm test
 ```
 
-One player clicks Create room and sends the invite link. The other opens it and clicks Join. To play across machines, run it on a host both can reach (same Wi-Fi works with the host's local IP).
-
 ## Adding prompts
 
-Prompts live in `prompts.js`. Each one has five lists of answers, most common first. Use `a|b` for aliases.
+Prompts live in `public/prompts.js`. Each one has five lists of answers, most common first. Use `a|b` for aliases.
