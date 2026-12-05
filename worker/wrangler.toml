@@ -1,0 +1,7 @@
+name = "clashion-judge"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# The OpenAI API key is a secret, never in this file:
+#   npx wrangler secret put OPENAI_API_KEY

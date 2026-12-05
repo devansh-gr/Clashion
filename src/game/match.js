@@ -69,13 +69,21 @@ const INDEX = PROMPTS.map((p) => {
 
 // Returns the matched answer, or null. `corrected` is true when autocorrect
 // changed what was typed (a typo, or a cut-off word like "goldenretr").
+// Exact match against the answer list (case, accents, punctuation and plurals ignored).
+export function lookup(promptIdx, text) {
+  const p = PROMPTS[promptIdx];
+  const k = normalize(text, p.strip);
+  const hit = k && (INDEX[promptIdx].get(k) || INDEX[promptIdx].get(singular(k)));
+  return hit ? { ...hit, ...TIERS[hit.tier], corrected: false } : null;
+}
+
 export function judge(promptIdx, text) {
   const p = PROMPTS[promptIdx];
   const map = INDEX[promptIdx];
   const k = normalize(text, p.strip);
   if (!k) return null;
-  const hit = map.get(k) || map.get(singular(k));
-  if (hit) return { ...hit, ...TIERS[hit.tier], corrected: false };
+  const exact = lookup(promptIdx, text);
+  if (exact) return exact;
   const maxD = allowed(k.length);
   if (!maxD) return null;
   // Closest answer wins. On a tie, the more common answer wins, so mashing
@@ -87,6 +95,16 @@ export function judge(promptIdx, text) {
     if (d < bestD || (d === bestD && best && entry.tier < best.tier)) { best = entry; bestD = d; }
   }
   return best ? { ...best, ...TIERS[best.tier], corrected: true } : null;
+}
+
+// Turns the AI's verdict into the same shape as a list match. If the AI's
+// answer is on the list, the list's tier wins so tiers stay consistent.
+export function fromAI(promptIdx, typed, ai) {
+  if (!ai?.valid || !ai.answer || !TIERS[ai.tier]) return null;
+  const p = PROMPTS[promptIdx];
+  const listed = lookup(promptIdx, ai.answer);
+  const base = listed || { id: normalize(ai.answer, p.strip), display: ai.answer, tier: ai.tier, ...TIERS[ai.tier] };
+  return { ...base, corrected: normalize(typed, p.strip) !== base.id };
 }
 
 // A few of the rarest answers, shown after a round.

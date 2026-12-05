@@ -87,4 +87,44 @@ function harness(size) {
   assert.ok(rev.results[2].clash && rev.results[1].clash);
   console.log('2v2 ok');
 }
+
+{ // AI judge: off-list answers go to the AI; list answers never do; AI outage falls back to the list
+  const box = [[], []];
+  const asked = [];
+  let down = false;
+  const aiJudge = async (prompt, answer) => {
+    asked.push(answer);
+    await new Promise((ok) => setTimeout(ok, 50));
+    if (down) throw new Error('offline');
+    return answer === 'Sir Nobody' ? { valid: false } : { valid: true, answer: 'Made Up Answer', tier: 3 };
+  };
+  const r = createRoom('AI', 2, (i, m) => box[i].push(m), { aiJudge });
+  const w = (i, t) => new Promise((ok) => { const iv = setInterval(() => { const k = box[i].findIndex((x) => x.t === t); if (k >= 0) { clearInterval(iv); ok(box[i].splice(k, 1)[0]); } }, 10); });
+  r.join(0, 'A'); r.join(1, 'B');
+  const a = answersFor((await w(0, 'round')).prompt);
+
+  r.handle(0, { t: 'answer', text: 'Sir Nobody' });
+  assert.equal((await w(0, 'checking')).text, 'Sir Nobody');
+  r.handle(0, { t: 'answer', text: 'spam while checking' });      // ignored until the AI answers
+  assert.equal((await w(0, 'reject')).text, 'Sir Nobody');
+  r.handle(0, { t: 'answer', text: 'made up answr' });
+  const lk = await w(0, 'locked');
+  assert.equal(lk.text, 'Made Up Answer');
+  assert.equal(lk.typed, 'made up answr');
+  r.handle(1, { t: 'answer', text: a[0][0] });                      // on the list: no AI call
+  const rv = await w(1, 'reveal');
+  assert.deepEqual(asked, ['Sir Nobody', 'made up answr']);
+  assert.equal(rv.results[0].tier, 3);
+  assert.equal(rv.results[0].dmg, 85);
+
+  down = true;
+  const a2 = answersFor((await w(0, 'round')).prompt);
+  box[0] = box[0].filter((m) => m.t !== 'locked');                // drop round 1 leftovers
+  r.handle(0, { t: 'answer', text: a2[4][0] + 'x' });               // typo, AI down -> autocorrect
+  assert.equal((await w(0, 'locked')).typed, a2[4][0] + 'x');
+  r.handle(1, { t: 'answer', text: 'zzzz not real' });
+  assert.equal((await w(1, 'reject')).offline, true);
+  r.leave(1);
+  console.log('ai judge ok');
+}
 process.exit(0);

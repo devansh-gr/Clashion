@@ -29,6 +29,10 @@ Pick 1v1 or 2v2, click Create room, and send the invite link. The match starts o
 - **Prompts:** hand-written ones live in `src/game/prompts.js`. Ones generated with OpenAI live in `src/generated/prompts.json`.
 - **Deploy:** every push to `main` runs the tests, builds, and deploys to GitHub Pages.
 
+## AI judge (optional)
+
+Answers that aren't on the lists can be judged by OpenAI during the game, through a small Cloudflare Worker that holds the key. It's off until `JUDGE_URL` is set in `src/config.js`. See [docs/AI_JUDGE.md](docs/AI_JUDGE.md) for setup and cost.
+
 ## Generating prompts with OpenAI
 
 ```

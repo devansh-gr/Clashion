@@ -24,9 +24,11 @@ export default function App() {
       case 'error': setErr(m.msg); return { ...p, screen: 'home' };
       case 'start': return { ...p, screen: 'battle', hp: m.hp, maxHp: m.maxHp, prompt: null, reveal: null, over: null, ready: [], locked: {}, banner: 'Get ready!' };
       case 'round': setAnswer(''); setTimeout(() => inputRef.current?.focus(), 50);
-        return { ...p, typed: null, prompt: m.prompt, roundN: m.n, total: m.total, sudden: m.sudden, endsAt: Date.now() + m.ms, ms: m.ms, locked: {}, misses: [], reveal: null, banner: null };
-      case 'reject': setShake((k) => k + 1); setAnswer(''); return { ...p, misses: [...p.misses, m.text] };
-      case 'locked': return { ...p, locked: { ...p.locked, [m.who]: m.text ?? true }, ...(m.typed !== undefined && { typed: m.typed }) };
+        return { ...p, typed: null, checking: null, offline: false, prompt: m.prompt, roundN: m.n, total: m.total, sudden: m.sudden, endsAt: Date.now() + m.ms, ms: m.ms, locked: {}, misses: [], reveal: null, banner: null };
+      case 'checking': return { ...p, checking: m.text };
+      case 'reject': setShake((k) => k + 1); setAnswer(''); setTimeout(() => inputRef.current?.focus(), 50);
+        return { ...p, checking: null, offline: !!m.offline, misses: [...p.misses, m.text] };
+      case 'locked': return { ...p, locked: { ...p.locked, [m.who]: m.text ?? true }, ...(m.typed !== undefined && { typed: m.typed, checking: null }) };
       case 'reveal': {
         const t = performance.now() / 1000, lunge = {}, hit = {};
         m.results.forEach((r, i) => { if (r?.dmg) { lunge[i] = t; hit[1 - team(i)] = t + 0.35; } });
@@ -122,7 +124,9 @@ export default function App() {
           <div className="timer"><div className={left < 0.2 ? 'low' : ''} style={{ width: `${(s.reveal ? 0 : left) * 100}%` }} /></div>
         </>}
 
-        {s.prompt && !s.reveal && (mine ? (
+        {s.prompt && !s.reveal && s.checking && !mine ? (
+          <div className="locked-pill checking">Checking "{s.checking}"...</div>
+        ) : s.prompt && !s.reveal && (mine ? (
           <div className="locked-pill">LOCKED · {mine}{s.typed && <span className="typed"> (autocorrected from "{s.typed}")</span>}</div>
         ) : (
           <form onSubmit={(e) => { e.preventDefault(); answer.trim() && send.current({ t: 'answer', text: answer.trim() }); }}>
@@ -130,6 +134,7 @@ export default function App() {
               onChange={(e) => setAnswer(e.target.value)} placeholder="Type an answer and press Enter" autoComplete="off" />
           </form>
         ))}
+        {!s.reveal && s.offline && <p className="mate">AI judge unreachable, used the answer list</p>}
         {!s.reveal && <ul className="misses">{s.misses.map((m, i) => <li key={i}>{m}</li>)}</ul>}
         {!s.reveal && teammateLocks.map((i) => <p key={i} className="mate">{s.names[i]} locked: <b>{s.locked[i]}</b></p>)}
 
