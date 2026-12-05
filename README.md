@@ -1,6 +1,6 @@
 # Clashion
 
-A 1v1 or 2v2 trivia battle. Everyone gets the same prompt ("Name a marsupial") and 25 seconds. Each player locks in one answer, and the rarer it is, the more damage it does to the other team.
+A 1v1 or 2v2 trivia battle. Everyone gets the same prompt ("Name a marsupial") and 30 seconds. Each player locks in one answer, and the rarer it is, the more damage it does to the other team.
 
 | Tier | Damage |
 |---|---|
@@ -14,7 +14,7 @@ A 1v1 or 2v2 trivia battle. Everyone gets the same prompt ("Name a marsupial") a
 - If both teams give the same answer, it clashes and does no damage. If two teammates give the same answer, it only counts once.
 - Teammates can see each other's locked answers. Opponents only see that you locked in.
 - Wrong answers shake the input and you can keep trying until time runs out.
-- Matching ignores case, accents, punctuation, plurals and small typos.
+- Matching ignores case, accents, punctuation and plurals. Autocorrect fixes typos, swapped letters and cut-off words (up to 3 mistakes on long answers) and shows the corrected answer. If a typo is equally close to two answers, the more common one wins.
 
 ## Play
 

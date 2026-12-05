@@ -4,7 +4,7 @@
 import { judge, rarest } from './match.js';
 import { team } from './tiers.js';
 
-export const HP_PER_PLAYER = 300, ROUNDS = 7, ROUND_MS = 25000, REVEAL_MS = 6500, START_MS = 3000;
+export const HP_PER_PLAYER = 300, ROUNDS = 7, ROUND_MS = 30000, REVEAL_MS = 6500, START_MS = 3000;
 export { team };
 
 export function createRoom(code, size, send, getPrompts) {
@@ -80,9 +80,12 @@ export function createRoom(code, size, send, getPrompts) {
         const text = String(msg.text || '').slice(0, 60);
         const hit = judge(room.prompt, text);
         if (!hit) return send(idx, { t: 'reject', text });
-        room.answers[idx] = { ...hit, text };
-        // Teammates see the answer; opponents only see that you locked in.
-        players().forEach((i) => send(i, team(i) === team(idx) ? { t: 'locked', who: idx, text } : { t: 'locked', who: idx }));
+        room.answers[idx] = { ...hit, text: hit.display };
+        // Teammates see the (autocorrected) answer; opponents only see that you locked in.
+        // The player who typed it also sees what autocorrect changed.
+        const typed = hit.corrected ? text : null;
+        players().forEach((i) => send(i, team(i) !== team(idx) ? { t: 'locked', who: idx }
+          : i === idx ? { t: 'locked', who: idx, text: hit.display, typed } : { t: 'locked', who: idx, text: hit.display }));
         if (players().every((i) => room.answers[i])) reveal();
       }
       if (msg.t === 'rematch' && room.state === 'over') {

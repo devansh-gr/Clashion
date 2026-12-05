@@ -78,3 +78,4 @@ form { width: min(640px, 100%); }
 @keyframes shimmer { to { background-position: -300% 0; } }
 
 .over { position: fixed; inset: 0; background: #0c0a14dd; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; animation: pop .4s; }
+.locked-pill .typed { opacity: 0.6; font-weight: normal; font-size: 0.85em; }

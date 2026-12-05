@@ -23,9 +23,9 @@ export default function App() {
       case 'error': setErr(m.msg); return { ...p, screen: 'home' };
       case 'start': return { ...p, screen: 'battle', hp: m.hp, maxHp: m.maxHp, prompt: null, reveal: null, over: null, ready: [], locked: {}, banner: 'Get ready!' };
       case 'round': setAnswer(''); setTimeout(() => inputRef.current?.focus(), 50);
-        return { ...p, prompt: m.prompt, roundN: m.n, total: m.total, sudden: m.sudden, endsAt: Date.now() + m.ms, ms: m.ms, locked: {}, misses: [], reveal: null, banner: null };
+        return { ...p, typed: null, prompt: m.prompt, roundN: m.n, total: m.total, sudden: m.sudden, endsAt: Date.now() + m.ms, ms: m.ms, locked: {}, misses: [], reveal: null, banner: null };
       case 'reject': setShake((k) => k + 1); setAnswer(''); return { ...p, misses: [...p.misses, m.text] };
-      case 'locked': return { ...p, locked: { ...p.locked, [m.who]: m.text ?? true } };
+      case 'locked': return { ...p, locked: { ...p.locked, [m.who]: m.text ?? true }, ...(m.typed !== undefined && { typed: m.typed }) };
       case 'reveal': {
         const t = performance.now() / 1000, lunge = {}, hit = {};
         m.results.forEach((r, i) => { if (r?.dmg) { lunge[i] = t; hit[1 - team(i)] = t + 0.35; } });
@@ -77,7 +77,7 @@ export default function App() {
       </div>
       <p className="err">{err}</p>
       <ul className="tiers">{TIERS.map((t, i) => <li key={i} className={'t' + i}>{t.name} <b>{t.dmg}</b></li>)}</ul>
-      <p className="rules">Everyone gets the same prompt and 25 seconds. Lock in one valid answer and its tier is the damage your team deals. If both teams give the same answer, it clashes and does no damage. If teammates give the same answer, it only counts once. 7 rounds, then sudden death if the teams are tied.</p>
+      <p className="rules">Everyone gets the same prompt and 30 seconds. Lock in one valid answer and its tier is the damage your team deals. If both teams give the same answer, it clashes and does no damage. If teammates give the same answer, it only counts once. 7 rounds, then sudden death if the teams are tied.</p>
     </div>
   );
 
@@ -135,7 +135,7 @@ export default function App() {
         </>}
 
         {s.prompt && !s.reveal && (mine ? (
-          <div className="locked-pill">LOCKED · {mine}</div>
+          <div className="locked-pill">LOCKED · {mine}{s.typed && <span className="typed"> (autocorrected from "{s.typed}")</span>}</div>
         ) : (
           <form onSubmit={(e) => { e.preventDefault(); answer.trim() && send.current({ t: 'answer', text: answer.trim() }); }}>
             <input ref={inputRef} key={shake} className={shake ? 'answer shake' : 'answer'} value={answer} autoFocus
