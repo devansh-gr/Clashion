@@ -57,15 +57,18 @@ function harness(size) {
 { // 1v1: Mythic vs Common, plus a rejected answer
   const { room, wait } = harness(2);
   const rd = await wait(0, 'round');
-  assert.equal(rd.ms, 30000);
+  assert.equal(rd.ms, 15000);
   const a = answersFor(rd.prompt);
   room.handle(0, { t: 'answer', text: 'zzzz not real' });
   await wait(0, 'reject');
-  room.handle(0, { t: 'answer', text: a[4][0] + 'x' });             // typo: autocorrected
-  const own = await wait(0, 'locked');
-  assert.equal(own.typed, a[4][0] + 'x');
+  room.handle(0, { t: 'answer', text: a[4][0] + 'x' });             // typo: suggested, not locked yet
+  const sug = await wait(0, 'suggest');
+  assert.equal(sug.typed, a[4][0] + 'x');
+  assert.equal(normalize(sug.answer), normalize(a[4][0]));
+  room.handle(0, { t: 'answer', text: sug.answer });                // Enter again confirms
+  assert.equal((await wait(0, 'locked')).text, sug.answer);
   room.handle(1, { t: 'answer', text: a[0][0] });
-  assert.deepEqual((await wait(1, 'reveal')).hp, [290, 200]);
+  assert.deepEqual((await wait(1, 'reveal')).hp, [140, 50]);
   room.leave(1);
   await wait(0, 'left');
   console.log('1v1 ok');
@@ -83,7 +86,7 @@ function harness(size) {
   assert.equal(foe.text, undefined);
   room.handle(3, { t: 'answer', text: a[1][0] });   // B: uncommon 30
   const rev = await wait(0, 'reveal');
-  assert.deepEqual(rev.hp, [600 - 30, 600 - 100]);
+  assert.deepEqual(rev.hp, [300 - 30, 300 - 100]);
   assert.ok(rev.results[2].clash && rev.results[1].clash);
   console.log('2v2 ok');
 }
@@ -109,5 +112,18 @@ function harness(size) {
   const rev = await wait(0, 'reveal');
   assert.equal(rev.results[0].tier, 3);
   console.log('ai judge ok');
+}
+{ // Buzzer: an unconfirmed suggestion still counts when time runs out
+  const realTimeout = setTimeout;
+  globalThis.setTimeout = (f, ms, ...r) => realTimeout(f, ms === 15000 ? 100 : ms, ...r);
+  const { room, wait } = harness(2);
+  const a = answersFor((await wait(0, 'round')).prompt);
+  room.handle(0, { t: 'answer', text: a[4][0] + 'x' });
+  await wait(0, 'suggest');
+  const rev = await wait(0, 'reveal');
+  globalThis.setTimeout = realTimeout;
+  assert.equal(normalize(rev.results[0].text), normalize(a[4][0]));
+  assert.equal(rev.results[1], null);
+  console.log('buzzer ok');
 }
 process.exit(0);

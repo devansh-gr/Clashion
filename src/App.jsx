@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import Battle2D from './Battle2D.jsx';
-import { ELEMENT_INFO, ASCII } from './sprites.js';
+import { ELEMENT_INFO, drawCreature } from './sprites.js';
 import { connect } from './net.js';
 import { TIERS, team, ELEMENTS } from './game/tiers.js';
 
-const INITIAL = { screen: 'home', names: [], els: [], size: 2, me: 0, hp: [0, 0], maxHp: 300, locked: {}, misses: [], reveal: null, over: null, ready: [], anim: { id: 0, attackers: [], hit: [] } };
+const INITIAL = { screen: 'home', names: [], els: [], size: 2, me: 0, hp: [0, 0], maxHp: 300, locked: {}, note: null, reveal: null, over: null, ready: [], anim: { id: 0, attackers: [], hit: [] } };
+
+function Creature({ element, size, blink }) {
+  const ref = useRef();
+  useEffect(() => drawCreature(ref.current, element, blink), [element, blink]);
+  return <canvas ref={ref} width={16} height={16} className="sprite" style={{ width: size, height: size }} />;
+}
 
 export default function App() {
   const [s, setS] = useState(INITIAL);
@@ -25,10 +31,14 @@ export default function App() {
       case 'error': setErr(m.msg); return { ...p, screen: 'home' };
       case 'start': return { ...p, screen: 'battle', hp: m.hp, maxHp: m.maxHp, prompt: null, reveal: null, over: null, ready: [], locked: {}, banner: 'Get ready!' };
       case 'round': setAnswer(''); setTimeout(() => inputRef.current?.focus(), 50);
-        return { ...p, typed: null, prompt: m.prompt, roundN: m.n, total: m.total, sudden: m.sudden, endsAt: Date.now() + m.ms, ms: m.ms, locked: {}, misses: [], reveal: null, banner: null, checking: false };
+        return { ...p, note: null, prompt: m.prompt, roundN: m.n, total: m.total, sudden: m.sudden, endsAt: Date.now() + m.ms, ms: m.ms, locked: {}, reveal: null, banner: null, checking: false };
       case 'checking': return { ...p, checking: true };
-      case 'reject': setShake((k) => k + 1); setAnswer(''); return { ...p, checking: false, misses: [...p.misses, m.text] };
-      case 'locked': return { ...p, ...(m.who === p.me && { checking: false }), locked: { ...p.locked, [m.who]: m.text ?? true }, ...(m.typed !== undefined && { typed: m.typed }) };
+      // Like Krillion: keep what they typed and say why, in quotes.
+      case 'reject': setShake((k) => k + 1); return { ...p, checking: false, note: { kind: 'reject', text: m.text } };
+      // A typo or AI correction is only suggested: Enter again confirms it.
+      case 'suggest': setAnswer(m.answer); setTimeout(() => inputRef.current?.focus(), 50);
+        return { ...p, checking: false, note: { kind: 'suggest', typed: m.typed, answer: m.answer } };
+      case 'locked': return { ...p, ...(m.who === p.me && { checking: false }), locked: { ...p.locked, [m.who]: m.text ?? true } };
       case 'reveal': {
         const attackers = m.results.map((r, i) => (r?.dmg ? i : -1)).filter((i) => i >= 0);
         const hit = [...new Set(attackers.map((i) => 1 - team(i)))];
@@ -58,7 +68,7 @@ export default function App() {
     <div className="picker">
       {ELEMENTS.map((e) => (
         <button key={e} className={`el-card ${el === e ? 'on' : ''}`} style={{ '--c': ELEMENT_INFO[e].color }} onClick={() => setEl(e)}>
-          <pre>{ASCII[e]}</pre>
+          <Creature element={e} size={80} />
           <span>{e.toUpperCase()}</span>
         </button>
       ))}
@@ -96,7 +106,7 @@ export default function App() {
       </div>
       <p className="err">{err}</p>
       <ul className="tiers">{TIERS.map((t, i) => <li key={i} className={'t' + i}>{t.name} <b>{t.dmg}</b></li>)}</ul>
-      <p className="rules">Everyone gets the same prompt and 30 seconds. Lock in one valid answer and its tier is the damage your team deals. If both teams give the same answer, it clashes and does no damage. If teammates give the same answer, it only counts once. 7 rounds, then sudden death if the teams are tied.</p>
+      <p className="rules">Everyone gets the same prompt and 15 seconds. Lock in one valid answer and its tier is the damage your team deals. If both teams give the same answer, it clashes and does no damage. If teammates give the same answer, it only counts once. 7 rounds, then sudden death if the teams are tied.</p>
     </div>
   );
 
@@ -153,16 +163,20 @@ export default function App() {
           <div className="timer"><div className={left < 0.2 ? 'low' : ''} style={{ width: `${(s.reveal ? 0 : left) * 100}%` }} /></div>
         </>}
 
+        {s.prompt && !s.reveal && !mine && s.note && (s.note.kind === 'suggest' ? (
+          <p className="note suggest">"{s.note.typed}" → "{s.note.answer}" <span>press Enter again to confirm, or edit</span></p>
+        ) : (
+          <p className="note reject">"{s.note.text}": not a valid answer, try again</p>
+        ))}
         {s.prompt && !s.reveal && (mine ? (
-          <div className="locked-pill">LOCKED · {mine}{s.typed && <span className="typed"> (autocorrected from "{s.typed}")</span>}</div>
+          <div className="locked-pill">LOCKED · {mine}</div>
         ) : (
           <form onSubmit={(e) => { e.preventDefault(); answer.trim() && send.current({ t: 'answer', text: answer.trim() }); }}>
             <input ref={inputRef} key={shake} className={shake ? 'answer shake' : 'answer'} value={answer} autoFocus
-              onChange={(e) => setAnswer(e.target.value)} placeholder="Type an answer and press Enter" autoComplete="off" />
+              onChange={(e) => { setAnswer(e.target.value); s.note?.kind === 'reject' && setS((p) => ({ ...p, note: null })); }} placeholder="Type an answer and press Enter" autoComplete="off" />
           </form>
         ))}
         {!s.reveal && s.checking && <p className="checking">Checking your answer with the judge...</p>}
-        {!s.reveal && <ul className="misses">{s.misses.map((m, i) => <li key={i}>{m}</li>)}</ul>}
         {!s.reveal && teammateLocks.map((i) => <p key={i} className="mate">{s.names[i]} locked: <b>{s.locked[i]}</b></p>)}
 
         {s.reveal && (

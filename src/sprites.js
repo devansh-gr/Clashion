@@ -31,42 +31,6 @@ export const ELEMENT_INFO = {
   lightning: { color: '#ffd93b', pal: { b: '#ffe14d', l: '#fff4a8', d: '#c9a400', a: '#fff07a', y: '#ffffff' }, shot: '/\\/\\/>', hit: 'ZZZAP!' },
 };
 
-export const ASCII = {
-  water: String.raw`
-    ~   ~   ~
-  ~~~~~~~~~~~~~
- ~  ~~~~~~~~~  ~
-  ~~~~~~~~~~~~~
-    ~   ~   ~`,
-  fire: String.raw`
-      (   )
-     ) ( ) (
-    ( ) ) ( )
-     \|/ \|/
-    ~~~~~~~~~`,
-  wind: String.raw`
-  ~~~~~~~-.
-  -------.  \
-  ~~~~~~~'  )
-   ------'
-  ~~~~~~~~~~`,
-  earth: String.raw`
-       /\
-      /  \/\
-     / /\   \
-    /_/__\___\
-    ##########`,
-  lightning: String.raw`
-       ____
-      /   /
-     /   /__
-    /__    /
-      /   /
-     /  /
-    / /
-    /`,
-};
-
 const OUTLINE = '#1c1424';
 
 // Draws an element's creature onto a canvas at 16x16 (CSS scales it up, pixelated).
@@ -83,14 +47,22 @@ export function drawCreature(canvas, element, blink = false) {
 }
 
 // Low-res pixel battlefield: banded sky, clouds, hills, dithered grass, two platforms.
+// Clouds on a transparent 192x108 canvas, drawn on their own layer so CSS can scroll them.
+// The layer tiles: two copies side by side slide left forever.
+export const CLOUDS = { near: [[20, 10], [120, 6], [160, 18], [70, 20]], far: [[45, 4], [100, 14], [175, 9]] };
+export function drawClouds(canvas, clouds, small = false) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, 192, 108);
+  ctx.fillStyle = small ? '#e6f6ff' : '#ffffff';
+  clouds.forEach(([x, y]) => small
+    ? (ctx.fillRect(x, y, 10, 2), ctx.fillRect(x + 2, y - 1, 5, 1))
+    : (ctx.fillRect(x, y, 18, 3), ctx.fillRect(x + 3, y - 2, 10, 2), ctx.fillRect(x + 2, y + 3, 14, 1)));
+}
+
 export function drawField(canvas) {
   const W = 192, H = 108, ctx = canvas.getContext('2d');
   const sky = ['#5ec8ff', '#74d0ff', '#8ad8ff', '#a2e0ff', '#bbe8ff'];
   sky.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 11, W, 11); });
-  ctx.fillStyle = '#ffffff';
-  [[20, 10], [120, 6], [160, 18], [70, 20]].forEach(([x, y]) => {
-    ctx.fillRect(x, y, 18, 3); ctx.fillRect(x + 3, y - 2, 10, 2); ctx.fillRect(x + 2, y + 3, 14, 1);
-  });
   ctx.fillStyle = '#6fb06a';
   for (let x = 0; x < W; x++) { const h = 8 + Math.round(5 * Math.sin(x / 13) + 3 * Math.sin(x / 5.3)); ctx.fillRect(x, 55 - h, 1, h); }
   ctx.fillStyle = '#8fd46a'; ctx.fillRect(0, 55, W, H - 55);
