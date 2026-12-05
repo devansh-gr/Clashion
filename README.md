@@ -1,6 +1,6 @@
 # Clashion
 
-A 1v1 trivia duel. Both players get the same prompt ("Name a dog breed") and 30 seconds. Each locks in one answer. The rarer the answer, the more damage it does to the other player.
+A 1v1 or 2v2 trivia battle. Everyone gets the same prompt ("Name a marsupial") and 30 seconds. Each player locks in one answer, and the rarer it is, the more damage it does to the other team.
 
 | Tier | Damage |
 |---|---|
@@ -10,28 +10,43 @@ A 1v1 trivia duel. Both players get the same prompt ("Name a dog breed") and 30 
 | Epic | 85 |
 | Mythic | 100 |
 
-- 300 HP each, 7 rounds. If HP is tied after round 7, sudden death rounds continue until someone pulls ahead.
-- If you and your opponent give the same answer, it clashes and neither of you takes damage.
-- Wrong answers are rejected and you can keep trying until time runs out.
+- Each team shares one HP pool: 300 in 1v1, 600 in 2v2. 7 rounds, then sudden death if the teams are tied.
+- If both teams give the same answer, it clashes and does no damage. If two teammates give the same answer, it only counts once.
+- Teammates can see each other's locked answers. Opponents only see that you locked in.
+- Wrong answers shake the input and you can keep trying until time runs out.
 - Matching ignores case, accents, punctuation and plurals. Autocorrect fixes typos, swapped letters and cut-off words (up to 3 mistakes on long answers) and shows the corrected answer. If a typo is equally close to two answers, the more common one wins.
 
 ## Play
 
 https://devansh-gr.github.io/Clashion/
 
-One player clicks Create room and sends the invite link. The other opens it and clicks Join.
+Pick 1v1 or 2v2, click Create room, and send the invite link. The match starts once every slot is filled. Players are put on teams in the order they join.
 
 ## How it works
 
-It's a static site, with no game server. The player who creates the room runs the match in their browser. The other player connects to them directly over WebRTC ([PeerJS](https://peerjs.com)), and PeerJS's free public server only helps the two browsers find each other. Every push to `main` runs the tests and deploys `public/` to GitHub Pages.
+- **Frontend:** React and react-three-fiber (Three.js), built with Vite. Your team appears in front of the camera and the opposing team across the field.
+- **Multiplayer:** a static site with no game server. The player who creates the room runs the match engine (`src/game/engine.js`) in their browser. Everyone else connects to them over WebRTC ([PeerJS](https://peerjs.com)).
+- **Prompts:** hand-written ones live in `src/game/prompts.js`. Ones generated with OpenAI live in `src/generated/prompts.json`.
+- **Deploy:** every push to `main` runs the tests, builds, and deploys to GitHub Pages.
 
-## Run locally
+## Generating prompts with OpenAI
 
 ```
-npm start        # http://localhost:3000
+echo "OPENAI_API_KEY=sk-..." > .env    # gitignored, never commit it
+npm run generate -- 10                 # asks for 10 new prompts
+```
+
+The script runs on your machine, never in the browser, so the key stays private and players never trigger API calls. It makes two calls to `gpt-5.4-mini`. The first drafts prompts following `docs/PROMPT_GUIDELINES.md`. The second fact-checks them, removing wrong answers and rejecting vague prompts. A batch of 10 costs a few cents. Read the diff before committing, because the model still gets some answers and tiers wrong.
+
+## Develop
+
+```
+npm install
+npm run dev      # http://localhost:5173
 npm test
+npm run build
 ```
 
 ## Adding prompts
 
-Prompts live in `public/prompts.js`. Read [docs/PROMPT_GUIDELINES.md](docs/PROMPT_GUIDELINES.md) first. It covers how specific a prompt should be, how to assign tiers, and how to write aliases. Run `npm test` before pushing.
+Read [docs/PROMPT_GUIDELINES.md](docs/PROMPT_GUIDELINES.md) first. Run `npm test` before pushing.

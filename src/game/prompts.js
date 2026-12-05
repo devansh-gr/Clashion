@@ -1,5 +1,7 @@
 // Tiers, most common first: Common, Uncommon, Rare, Epic, Mythic.
 // "a|b" lists aliases of one answer. Rules for writing prompts: docs/PROMPT_GUIDELINES.md
+// Generated prompts (scripts/generate-prompts.mjs) live in src/generated/prompts.json.
+import GENERATED from '../generated/prompts.json' with { type: 'json' };
 export const TIERS = [
   { name: 'Common', dmg: 10 },
   { name: 'Uncommon', dmg: 30 },
@@ -10,7 +12,7 @@ export const TIERS = [
 
 const s = (str) => str.split(',').map((x) => x.trim()).filter(Boolean);
 
-export const PROMPTS = [
+const HANDMADE = [
   { q: 'Name a country that shares a land border with China', tiers: [
     s('india, russia, mongolia, north korea|dprk'),
     s('pakistan, vietnam, nepal, afghanistan'),
@@ -152,3 +154,5 @@ export const PROMPTS = [
     s('tepal, perianth, androecium, gynoecium, hypanthium, micropyle, funiculus, staminode, internode, petiole, stipule, cotyledon, cambium, rhizome'),
   ] },
 ];
+
+export const PROMPTS = [...HANDMADE, ...GENERATED];
