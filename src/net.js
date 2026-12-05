@@ -1,5 +1,5 @@
 // WebSocket to the game server. The server runs the match; this tab only sends answers.
-const PROD_SERVER = 'wss://clashion.REPLACE.workers.dev';
+const PROD_SERVER = 'wss://clashion.clashion.workers.dev';
 const SERVER = import.meta.env.VITE_SERVER || (['localhost', '127.0.0.1'].includes(location.hostname) ? 'ws://localhost:8787' : PROD_SERVER);
 
 // params: { create: 1, size, name } or { code, name }. Returns send(msg).
