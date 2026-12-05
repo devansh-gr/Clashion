@@ -1,37 +1,35 @@
-// Match engine. Runs in the host's browser. send(idx, msg) delivers to a player.
+// Match engine. Runs on the server only, so no client ever sees answer lists.
+// send(idx, msg) delivers to a player. getPrompts(n) resolves to n prompt objects.
 // size 2 = 1v1, size 4 = 2v2. Team of slot i is i % 2. Each team shares one HP pool.
-import { PROMPTS } from './prompts.js';
 import { judge, rarest } from './match.js';
+import { team } from './tiers.js';
 
 export const HP_PER_PLAYER = 300, ROUNDS = 7, ROUND_MS = 30000, REVEAL_MS = 6500, START_MS = 3000;
-export const team = (i) => i % 2;
+export { team };
 
-function shuffled(n) {
-  const a = [...Array(n).keys()];
-  for (let i = n - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
-
-export function createRoom(code, size, send) {
+export function createRoom(code, size, send, getPrompts) {
   const maxHp = HP_PER_PLAYER * size / 2;
   const room = { code, size, names: Array(size).fill(null), state: 'lobby' };
   const players = () => room.names.map((n, i) => (n === null ? -1 : i)).filter((i) => i >= 0);
   const all = (msg) => players().forEach((i) => send(i, msg));
   const lobby = () => players().forEach((i) => send(i, { t: 'room', code, size, you: i, names: room.names }));
 
-  function startMatch() {
-    Object.assign(room, { hp: [maxHp, maxHp], round: 0, order: shuffled(PROMPTS.length), rematch: new Set(), state: 'starting' });
+  async function startMatch() {
+    Object.assign(room, { hp: [maxHp, maxHp], round: 0, prompts: [], rematch: new Set(), state: 'starting' });
     all({ t: 'start', hp: room.hp, maxHp, rounds: ROUNDS, inMs: START_MS });
+    const prompts = await getPrompts(ROUNDS + 5); // extras for sudden death
+    if (room.state !== 'starting') return; // someone left while loading
+    room.prompts = prompts;
     room.timer = setTimeout(nextRound, START_MS);
   }
 
   function nextRound() {
     const tied = room.hp[0] === room.hp[1];
-    if (room.hp.some((h) => h <= 0) || (room.round >= ROUNDS && !tied) || room.round >= PROMPTS.length) return endMatch();
-    room.prompt = room.order[room.round++];
+    if (room.hp.some((h) => h <= 0) || (room.round >= ROUNDS && !tied) || room.round >= room.prompts.length) return endMatch();
+    room.prompt = room.prompts[room.round++];
     room.answers = Array(size).fill(null);
     room.state = 'round';
-    all({ t: 'round', n: room.round, total: ROUNDS, sudden: room.round > ROUNDS, prompt: PROMPTS[room.prompt].q, ms: ROUND_MS });
+    all({ t: 'round', n: room.round, total: ROUNDS, sudden: room.round > ROUNDS, prompt: room.prompt.q, ms: ROUND_MS });
     room.timer = setTimeout(reveal, ROUND_MS);
   }
 
@@ -63,6 +61,7 @@ export function createRoom(code, size, send) {
 
   return {
     freeSlot: () => (room.state === 'lobby' ? room.names.indexOf(null) : -1),
+    empty: () => room.names.every((n) => n === null),
     join(idx, name) {
       room.names[idx] = String(name || 'Player').slice(0, 16);
       lobby();

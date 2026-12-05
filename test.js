@@ -3,7 +3,7 @@ import { PROMPTS } from './src/game/prompts.js';
 import { judge, normalize } from './src/game/match.js';
 import { createRoom } from './src/game/engine.js';
 
-const P = (q) => PROMPTS.findIndex((p) => p.q === q);
+const P = (q) => PROMPTS.find((p) => p.q === q);
 const tier = (q, text) => judge(P(q), text)?.tier ?? null;
 
 // Prompt data: every prompt needs Common and Mythic answers, and no alias may point at two answers.
@@ -48,7 +48,7 @@ console.log('matching ok');
 const answersFor = (q) => { const p = PROMPTS.find((x) => x.q === q); return p.tiers.map((t) => t.map((a) => a.split('|')[0])); };
 function harness(size) {
   const inbox = Array.from({ length: size }, () => []);
-  const room = createRoom('TEST', size, (idx, msg) => inbox[idx].push(msg));
+  const room = createRoom('TEST', size, (idx, msg) => inbox[idx].push(msg), async (n) => [...PROMPTS].sort(() => Math.random() - 0.5).slice(0, n));
   const wait = (idx, t) => new Promise((r) => { const iv = setInterval(() => { const k = inbox[idx].findIndex((x) => x.t === t); if (k >= 0) { clearInterval(iv); r(inbox[idx].splice(k, 1)[0]); } }, 20); });
   for (let i = 0; i < size; i++) room.join(i, 'P' + i);
   return { room, wait };

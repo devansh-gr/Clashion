@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Battle, { SLOT_COLORS } from './Battle.jsx';
-import { host, join } from './net.js';
-import { TIERS } from './game/prompts.js';
-import { team } from './game/engine.js';
+import { connect } from './net.js';
+import { TIERS, team } from './game/tiers.js';
 
 const INITIAL = { screen: 'home', names: [], size: 2, me: 0, hp: [0, 0], maxHp: 300, locked: {}, misses: [], reveal: null, over: null, ready: [], anim: { lunge: {}, hit: {} } };
 
@@ -47,8 +46,21 @@ export default function App() {
   }, [s.endsAt, s.reveal]);
 
   const myName = () => { localStorage.setItem('name', name); return name.trim() || 'Player'; };
-  const create = () => { setErr(''); send.current = host(myName(), mode, recv, lost); };
-  const enter = () => { setErr(''); if (code.trim()) send.current = join(myName(), code.toUpperCase().trim(), recv, lost); };
+  const create = () => { setErr(''); send.current = connect({ create: 1, size: mode, name: myName() }, recv, lost); };
+  const enter = () => { setErr(''); if (code.trim()) send.current = connect({ code: code.toUpperCase().trim(), name: myName() }, recv, lost); };
+  const invited = new URLSearchParams(location.search).get('room');
+
+  if (s.screen === 'home' && invited) return (
+    <div className="screen home">
+      <h1 className="logo">CLASHION</h1>
+      <p className="tag">You're invited to room <b>{invited.toUpperCase()}</b></p>
+      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={16} placeholder="Your name" autoFocus
+        onKeyDown={(e) => e.key === 'Enter' && enter()} />
+      <button className="big" onClick={enter}>Join game</button>
+      <p className="err">{err}</p>
+      <a className="tag" href={location.pathname}>Create your own room instead</a>
+    </div>
+  );
 
   if (s.screen === 'home') return (
     <div className="screen home">

@@ -1,18 +1,11 @@
-// Tiers, most common first: Common, Uncommon, Rare, Epic, Mythic.
+// Server-only seed prompts. Tiers, most common first: Common, Uncommon, Rare, Epic, Mythic.
 // "a|b" lists aliases of one answer. Rules for writing prompts: docs/PROMPT_GUIDELINES.md
 // Generated prompts (scripts/generate-prompts.mjs) live in src/generated/prompts.json.
 import GENERATED from '../generated/prompts.json' with { type: 'json' };
-export const TIERS = [
-  { name: 'Common', dmg: 10 },
-  { name: 'Uncommon', dmg: 30 },
-  { name: 'Rare', dmg: 60 },
-  { name: 'Epic', dmg: 85 },
-  { name: 'Mythic', dmg: 100 },
-];
 
 const s = (str) => str.split(',').map((x) => x.trim()).filter(Boolean);
 
-const HANDMADE = [
+export const HANDMADE = [
   { q: 'Name a country that shares a land border with China', tiers: [
     s('india, russia, mongolia, north korea|dprk'),
     s('pakistan, vietnam, nepal, afghanistan'),

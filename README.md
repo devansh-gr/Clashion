@@ -24,24 +24,17 @@ Pick 1v1 or 2v2, click Create room, and send the invite link. The match starts o
 
 ## How it works
 
-- **Frontend:** React and react-three-fiber (Three.js), built with Vite. Your team appears in front of the camera and the opposing team across the field.
-- **Multiplayer:** a static site with no game server. The player who creates the room runs the match engine (`src/game/engine.js`) in their browser. Everyone else connects to them over WebRTC ([PeerJS](https://peerjs.com)).
-- **Prompts:** hand-written ones live in `src/game/prompts.js`. Ones generated with OpenAI live in `src/generated/prompts.json`.
-- **Deploy:** every push to `main` runs the tests, builds, and deploys to GitHub Pages.
-
-## Generating prompts with OpenAI
-
-```
-echo "OPENAI_API_KEY=sk-..." > .env    # gitignored, never commit it
-npm run generate -- 10                 # asks for 10 new prompts
-```
-
-The script runs on your machine, never in the browser, so the key stays private and players never trigger API calls. It makes two calls to `gpt-5.4-mini`. The first drafts prompts following `docs/PROMPT_GUIDELINES.md`. The second fact-checks them, removing wrong answers and rejecting vague prompts. A batch of 10 costs a few cents. Read the diff before committing, because the model still gets some answers and tiers wrong.
+- **Frontend** (`src/`): React and react-three-fiber (Three.js), built with Vite and hosted on GitHub Pages. It only gets prompt text, never answers.
+- **Server** (`server/worker.js`): a Cloudflare Worker at `clashion.clashion.workers.dev`. Each room is a Durable Object (a stateful server-side object) running the match engine (`src/game/engine.js`) over WebSockets. Judging happens there, so no player, host included, can see the answers.
+- **Prompt pool**: a Durable Object with SQLite holding every prompt. Matches take the least-played prompts first. When fewer than 30 unplayed prompts are left, it asks OpenAI (`gpt-5.4-mini`, `server/generate.js`) for a new batch in the background. One call drafts the prompts and a second fact-checks them. It's capped at 10 batches a day to keep costs down. It started from the hand-written seed prompts in `src/game/prompts.js`.
+- **Live pool stats**: https://clashion.clashion.workers.dev/stats
+- **Deploy**: pushing to `main` deploys the frontend. Deploy the server with `npx wrangler deploy`. The OpenAI key is a Cloudflare secret (`npx wrangler secret put OPENAI_API_KEY`).
 
 ## Develop
 
 ```
 npm install
+npx wrangler dev # game server on :8787 (put OPENAI_API_KEY in .dev.vars)
 npm run dev      # http://localhost:5173
 npm test
 npm run build
