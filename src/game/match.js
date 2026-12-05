@@ -1,4 +1,4 @@
-import { PROMPTS, TIERS } from './prompts.js';
+import { TIERS } from './tiers.js';
 
 export function normalize(str, strip = []) {
   const words = str
@@ -33,9 +33,12 @@ function lev(a, b) {
   return prev[b.length];
 }
 
-// Per prompt: key -> { id, display, tier }
-const INDEX = PROMPTS.map((p) => {
-  const map = new Map();
+// Per prompt object: key -> { id, display, tier }. Built once and cached.
+const cache = new WeakMap();
+function index(p) {
+  let map = cache.get(p);
+  if (map) return map;
+  map = new Map();
   p.tiers.forEach((answers, tier) => {
     for (const a of answers) {
       const aliases = a.split('|');
@@ -48,12 +51,12 @@ const INDEX = PROMPTS.map((p) => {
       }
     }
   });
+  cache.set(p, map);
   return map;
-});
+}
 
-export function judge(promptIdx, text) {
-  const p = PROMPTS[promptIdx];
-  const map = INDEX[promptIdx];
+export function judge(p, text) {
+  const map = index(p);
   const k = normalize(text, p.strip);
   if (!k) return null;
   const hit = map.get(k) || map.get(singular(k));
@@ -70,7 +73,6 @@ export function judge(promptIdx, text) {
 }
 
 // A few of the rarest answers, shown after a round.
-export function rarest(promptIdx, n = 3) {
-  const top = PROMPTS[promptIdx].tiers[4];
-  return [...top].sort(() => Math.random() - 0.5).slice(0, n).map((a) => a.split('|')[0]);
+export function rarest(p, n = 3) {
+  return [...p.tiers[4]].sort(() => Math.random() - 0.5).slice(0, n).map((a) => a.split('|')[0]);
 }
