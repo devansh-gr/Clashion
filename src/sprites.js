@@ -77,3 +77,20 @@ export function drawField(canvas) {
   platform(140, 52, 30, 6);
   platform(52, 92, 40, 8);
 }
+
+// Menu backdrop: pixel sunset with stars, layered mountains, and a sun (same low-res canvas size).
+export function drawSunset(canvas) {
+  const W = 192, H = 108, ctx = canvas.getContext('2d');
+  ['#1a1033', '#2a1545', '#43195a', '#6b1f63', '#9a2b5f', '#c94357', '#ee6a4a', '#ff9a45'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 8, W, 8); });
+  ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < 40; i++) ctx.fillRect((i * 53) % W, (i * 29) % 30, 1, 1);
+  ctx.fillStyle = '#ffd36b';
+  for (let y = -10; y <= 10; y++) { const w = Math.round(Math.sqrt(100 - y * y)); ctx.fillRect(140 - w, 58 + y, w * 2, 1); }
+  const ridge = (base, amp, f, color) => {
+    ctx.fillStyle = color;
+    for (let x = 0; x < W; x++) { const h = Math.round(amp * (Math.sin(x / f) + 0.5 * Math.sin(x / (f / 2.7) + 1)) + amp); ctx.fillRect(x, base - h, 1, H); }
+  };
+  ridge(70, 7, 17, '#3b1d4f');
+  ridge(80, 6, 11, '#2a1540');
+  ridge(92, 4, 7, '#1b0f2c');
+}

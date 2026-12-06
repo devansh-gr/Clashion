@@ -39,9 +39,13 @@ export class Pool extends DurableObject {
     }
   }
 
-  // Least-played first, so new prompts show up in the very next matches.
-  async take(n) {
-    const rows = this.sql.exec('SELECT id, data FROM prompts ORDER BY plays ASC, RANDOM() LIMIT ?', n).toArray();
+  // Shuffled, leaning toward less-played prompts (play count plus random noise of up to 3 plays),
+  // so new ones surface fast with no fixed cycle. Skips prompts this room
+  // already saw (exclude = prompt keys) unless the pool is too small to avoid them.
+  async take(n, exclude = []) {
+    const skip = new Set(exclude);
+    const all = this.sql.exec('SELECT id, key, data FROM prompts ORDER BY plays + (ABS(RANDOM()) % 3000) / 1000.0').toArray();
+    const rows = [...all.filter((r) => !skip.has(r.key)), ...all.filter((r) => skip.has(r.key))].slice(0, n);
     for (const r of rows) this.sql.exec('UPDATE prompts SET plays = plays + 1 WHERE id = ?', r.id);
     if (this.count('WHERE plays = 0') < FRESH_TARGET && !(await this.ctx.storage.getAlarm())) {
       await this.ctx.storage.setAlarm(Date.now());
@@ -111,9 +115,14 @@ export class Room extends DurableObject {
     if (url.searchParams.get('create')) {
       const size = url.searchParams.get('size') === '4' ? 4 : 2;
       this.sockets = [];
+      this.seen = new Set(); // prompts shown in this room, so rematches don't repeat
       this.engine = createRoom(url.searchParams.get('code'), size,
         (i, m) => { try { this.sockets[i]?.send(JSON.stringify(m)); } catch {} },
-        (n) => pool(this.env).take(n),
+        async (n) => {
+          const ps = await pool(this.env).take(n, [...this.seen]);
+          ps.forEach((p) => this.seen.add(normalize(p.q)));
+          return ps;
+        },
         (p, text) => pool(this.env).judge(p.q, text));
     }
     const slot = this.engine ? this.engine.freeSlot() : -1;

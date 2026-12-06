@@ -124,3 +124,67 @@ button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #000; }
 .el-card.on { border-color: var(--c); background: #1e1828; transform: translateY(-4px); }
 .el-card.on .sprite { animation: bob 1.2s steps(2) infinite; }
 .checking { margin: 0; color: #ffb703; animation: pulse .5s infinite alternate; }
+
+/* ===== Menu redesign ===== */
+.backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
+.backdrop canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; object-fit: cover; }
+.backdrop .drift { animation: drift 60s linear infinite; }
+@keyframes drift { from { transform: translateX(-30%); } to { transform: translateX(30%); } }
+.backdrop::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, transparent 30%, #0c0a14aa 100%); }
+body { background: #1a1033; }
+
+.screen { justify-content: flex-start; padding: 40px 16px; gap: 22px; }
+.window { position: relative; width: min(820px, 100%); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 28px 22px;
+  background: #140f20f2; border: 4px solid #3a2d55; box-shadow: 0 0 0 4px #0b0812, 10px 10px 0 4px #0009; }
+.window::before { content: ''; position: absolute; inset: 6px; border: 2px solid #ffffff0d; pointer-events: none; }
+.logo { filter: drop-shadow(4px 4px 0 #000) drop-shadow(0 0 18px #ff4d6d55); animation: logoIn .6s steps(6) both; }
+@keyframes logoIn { from { transform: translateY(-14px); opacity: 0; } }
+.tag { font-size: 22px; }
+.label { align-self: center; margin: 6px 0 -4px; font: 10px 'Press Start 2P', monospace; color: #9a8fbf; letter-spacing: 2px; }
+input.name { width: min(360px, 100%); text-align: center; font-size: 26px; background: #0c0915; border: 3px solid #3a2d55; }
+input.name:focus, input.code:focus { outline: none; border-color: #ffb703; box-shadow: 0 0 0 3px #ffb70333; }
+.code-chip { font-family: 'Press Start 2P', monospace; font-size: 14px; color: #ffb703; background: #0c0915; padding: 4px 8px; border: 2px solid #3a2d55; }
+
+.picker { gap: 10px; }
+.el-card { width: 136px; padding: 12px 8px 10px; gap: 6px; background: #0e0b17; border: 3px solid #2a2240; transition: transform .12s steps(2), border-color .1s; position: relative; }
+.el-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--c) 60%, #2a2240); }
+.el-card.on { transform: translateY(-6px); border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, #0e0b17); box-shadow: 4px 4px 0 #000, 0 0 22px -4px var(--c); }
+.el-card .sprite { animation: none; }
+.el-card.on .sprite { animation: hop .5s steps(2) infinite; }
+@keyframes hop { 50% { translate: 0 -6px; } }
+.el-name { font: 11px 'Press Start 2P', monospace; color: var(--c); }
+.el-move { font: 16px 'VT323', monospace; color: #8c84a8; letter-spacing: 1px; }
+.el-card.on .el-move { color: var(--c); }
+.el-card.on::after { content: '▼'; position: absolute; top: -22px; left: 50%; transform: translateX(-50%); color: var(--c); font-size: 14px; animation: hop .5s steps(2) infinite; }
+
+.actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+.seg { border: 3px solid #2a2240; border-radius: 0; padding: 3px; background: #0e0b17; }
+.seg button { box-shadow: none; }
+.divider { width: min(420px, 100%); display: flex; align-items: center; gap: 10px; color: #6f668c; font-size: 18px; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 2px; background: repeating-linear-gradient(90deg, #3a2d55 0 6px, transparent 6px 10px); }
+input.code { background: #0c0915; border: 3px solid #3a2d55; font-size: 24px; }
+.link { color: #9a8fbf; font-size: 20px; }
+.link:hover { color: #ffb703; }
+
+.how { width: min(820px, 100%); display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.how-step { background: #140f20e6; border: 3px solid #2a2240; padding: 14px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; text-align: left; }
+.how-step > b { font: 14px 'Press Start 2P', monospace; color: #0c0a14; background: #ffb703; padding: 6px 9px; box-shadow: 3px 3px 0 #000; }
+.how-step p { margin: 0; color: #c9c2e0; font-size: 21px; }
+.how .tiers { margin: 0; justify-content: flex-start; gap: 4px; }
+.how .tiers li { border-radius: 0; font: 9px 'Press Start 2P', monospace; padding: 4px 6px; }
+@media (max-width: 720px) { .how { grid-template-columns: 1fr; } .el-card { width: 30%; min-width: 96px; } }
+
+.teams { gap: 20px; width: 100%; justify-content: center; flex-wrap: wrap; }
+.team-col { min-width: 220px; }
+.team-col h3 { font: 11px 'Press Start 2P', monospace; color: #9a8fbf; margin: 8px 0; }
+.slot { display: flex; align-items: center; gap: 10px; border: 3px dashed #3a2d55; background: #0e0b17; padding: 8px 12px; min-height: 60px; }
+.slot.filled { border-style: solid; border-color: var(--c); box-shadow: 0 0 14px -6px var(--c); }
+.slot.filled span { font-size: 24px; color: var(--c); }
+.slot .waiting { color: #6f668c; animation: pulse .8s steps(2) infinite alternate; }
+
+/* Battle panel polish */
+.panel { background: linear-gradient(#17112a, #0c0a14); border-top: 4px solid #3a2d55; box-shadow: 0 -4px 0 #0b0812; }
+.timer { height: 12px; border: 3px solid #2a2240; background: #0e0b17; border-radius: 0; }
+.timer div { background: repeating-linear-gradient(90deg, #ffb703 0 10px, #e09a00 10px 12px); }
+.timer div.low { background: repeating-linear-gradient(90deg, #ef4444 0 10px, #b91c1c 10px 12px); }
+.answer { background: #0c0915; border: 3px solid #3a2d55; font-size: 28px; border-radius: 0; }

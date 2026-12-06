@@ -1,10 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import Battle2D from './Battle2D.jsx';
-import { ELEMENT_INFO, drawCreature } from './sprites.js';
+import { ELEMENT_INFO, drawCreature, drawSunset, drawClouds, CLOUDS } from './sprites.js';
 import { connect } from './net.js';
 import { TIERS, team, ELEMENTS } from './game/tiers.js';
 
 const INITIAL = { screen: 'home', names: [], els: [], size: 2, me: 0, hp: [0, 0], maxHp: 300, locked: {}, note: null, reveal: null, over: null, ready: [], anim: { id: 0, attackers: [], hit: [] } };
+
+// Pixel sunset behind the menus, with clouds drifting across.
+function Backdrop() {
+  const sky = useRef(), clouds = useRef();
+  useEffect(() => { drawSunset(sky.current); drawClouds(clouds.current, CLOUDS.far, true); }, []);
+  return (
+    <div className="backdrop">
+      <canvas ref={sky} width={192} height={108} />
+      <canvas ref={clouds} width={192} height={108} className="drift" />
+    </div>
+  );
+}
 
 function Creature({ element, size, blink }) {
   const ref = useRef();
@@ -21,6 +33,7 @@ export default function App() {
   const [err, setErr] = useState('');
   const [answer, setAnswer] = useState('');
   const [shake, setShake] = useState(0);
+  const [copied, setCopied] = useState(false);
   const [left, setLeft] = useState(1);
   const send = useRef(() => {});
   const inputRef = useRef();
@@ -68,45 +81,67 @@ export default function App() {
     <div className="picker">
       {ELEMENTS.map((e) => (
         <button key={e} className={`el-card ${el === e ? 'on' : ''}`} style={{ '--c': ELEMENT_INFO[e].color }} onClick={() => setEl(e)}>
-          <Creature element={e} size={80} />
-          <span>{e.toUpperCase()}</span>
+          <Creature element={e} size={72} />
+          <span className="el-name">{e.toUpperCase()}</span>
+          <span className="el-move">{ELEMENT_INFO[e].hit}</span>
         </button>
       ))}
     </div>
   );
 
+  const HowTo = () => (
+    <div className="how">
+      <div className="how-step"><b>1</b><p>Everyone gets the same prompt and 15 seconds to answer.</p></div>
+      <div className="how-step"><b>2</b><p>The rarer your answer, the harder it hits.</p>
+        <ul className="tiers">{TIERS.map((t, i) => <li key={i} className={'t' + i}>{t.name} <b>{t.dmg}</b></li>)}</ul></div>
+      <div className="how-step"><b>3</b><p>Same answer as the other team? It clashes for 0. Seven rounds, then sudden death.</p></div>
+    </div>
+  );
+
   if (s.screen === 'home' && invited) return (
     <div className="screen home">
-      <h1 className="logo">CLASHION</h1>
-      <p className="tag">You're invited to room <b>{invited.toUpperCase()}</b></p>
-      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={16} placeholder="Your name" autoFocus
-        onKeyDown={(e) => e.key === 'Enter' && enter()} />
-      <p className="tag">Choose your element</p>
-      <Picker />
-      <button className="big" onClick={enter}>Join game</button>
-      <p className="err">{err}</p>
-      <a className="tag" href={location.pathname}>Create your own room instead</a>
+      <Backdrop />
+      <div className="window">
+        <h1 className="logo">CLASHION</h1>
+        <p className="tag">You're invited to room <b className="code-chip">{invited.toUpperCase()}</b></p>
+        <label className="label">YOUR NAME</label>
+        <input className="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={16} placeholder="Type your name" autoFocus
+          onKeyDown={(e) => e.key === 'Enter' && enter()} />
+        <label className="label">PICK YOUR ELEMENT</label>
+        <Picker />
+        <button className="big" onClick={enter}>Join game</button>
+        <p className="err">{err}</p>
+        <a className="link" href={location.pathname}>Create your own room instead</a>
+      </div>
+      <HowTo />
     </div>
   );
 
   if (s.screen === 'home') return (
     <div className="screen home">
-      <h1 className="logo">CLASHION</h1>
-      <p className="tag">Name the rarest answer. Rare answers hit harder.</p>
-      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={16} placeholder="Your name" />
-      <p className="tag">Choose your element</p>
-      <Picker />
-      <div className="seg">
-        {[2, 4].map((n) => <button key={n} className={mode === n ? 'on' : ''} onClick={() => setMode(n)}>{n === 2 ? '1v1' : '2v2'}</button>)}
+      <Backdrop />
+      <div className="window">
+        <h1 className="logo">CLASHION</h1>
+        <p className="tag">Name the rarest answer. Rare answers hit harder.</p>
+        <label className="label">YOUR NAME</label>
+        <input className="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={16} placeholder="Type your name" />
+        <label className="label">PICK YOUR ELEMENT</label>
+        <Picker />
+        <div className="actions">
+          <div className="seg">
+            {[2, 4].map((n) => <button key={n} className={mode === n ? 'on' : ''} onClick={() => setMode(n)}>{n === 2 ? '1v1' : '2v2'}</button>)}
+          </div>
+          <button className="big" onClick={create}>Create room</button>
+        </div>
+        <div className="divider"><span>or join a friend</span></div>
+        <div className="row">
+          <input className="code" value={code} onChange={(e) => setCode(e.target.value)} maxLength={4} placeholder="CODE"
+            onKeyDown={(e) => e.key === 'Enter' && enter()} />
+          <button onClick={enter}>Join</button>
+        </div>
+        <p className="err">{err}</p>
       </div>
-      <button className="big" onClick={create}>Create room</button>
-      <div className="row">
-        <input className="code" value={code} onChange={(e) => setCode(e.target.value)} maxLength={4} placeholder="CODE" />
-        <button onClick={enter}>Join</button>
-      </div>
-      <p className="err">{err}</p>
-      <ul className="tiers">{TIERS.map((t, i) => <li key={i} className={'t' + i}>{t.name} <b>{t.dmg}</b></li>)}</ul>
-      <p className="rules">Everyone gets the same prompt and 15 seconds. Lock in one valid answer and its tier is the damage your team deals. If both teams give the same answer, it clashes and does no damage. If teammates give the same answer, it only counts once. 7 rounds, then sudden death if the teams are tied.</p>
+      <HowTo />
     </div>
   );
 
@@ -115,17 +150,26 @@ export default function App() {
 
   if (s.screen === 'wait') return (
     <div className="screen">
-      <p className="tag">Room code · {s.size === 2 ? '1v1' : '2v2'}</p>
-      <h1 className="logo code-big">{s.code}</h1>
-      <button onClick={() => navigator.clipboard.writeText(`${location.origin}${location.pathname}?room=${s.code}`)}>Copy invite link</button>
-      <div className="teams">
-        {[0, 1].map((tm) => (
-          <div key={tm} className="team-col"><h3>Team {tm ? 'B' : 'A'}</h3>
-            {slotsOf(tm).map((i) => <div key={i} className="slot" style={{ borderColor: color(i) }}>{s.names[i] ? `${s.names[i]} · ${s.els[i]}` : 'Waiting...'}</div>)}
-          </div>
-        ))}
+      <Backdrop />
+      <div className="window">
+        <p className="label">ROOM CODE · {s.size === 2 ? '1v1' : '2v2'}</p>
+        <h1 className="logo code-big">{s.code}</h1>
+        <button onClick={() => { navigator.clipboard.writeText(`${location.origin}${location.pathname}?room=${s.code}`); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>
+          {copied ? 'Copied!' : 'Copy invite link'}
+        </button>
+        <div className="teams">
+          {[0, 1].map((tm) => (
+            <div key={tm} className="team-col"><h3>{tm === myTeam ? 'Your team' : 'Opponents'}</h3>
+              {slotsOf(tm).map((i) => (
+                <div key={i} className={`slot ${s.names[i] ? 'filled' : ''}`} style={{ '--c': color(i) }}>
+                  {s.names[i] ? <><Creature element={s.els[i]} size={40} /><span>{s.names[i]}</span></> : <span className="waiting">Waiting for player...</span>}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+        <p className="err">{err}</p>
       </div>
-      <p className="err">{err}</p>
     </div>
   );
 
